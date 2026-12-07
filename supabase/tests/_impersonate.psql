@@ -1,0 +1,9 @@
+-- act_as(uid) makes the rest of the transaction run as that signed-in user.
+-- "reset role;" returns to the owner, which bypasses RLS.
+create function pg_temp.act_as(uid uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+end;
+$$;

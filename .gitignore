@@ -1,0 +1,83 @@
+# --- Secrets and signing (never commit) ---
+# Supabase URL/anon key passed via --dart-define-from-file
+env.json
+env.*.json
+.env
+.env.*
+!env.example.json
+!.env.example
+# Release signing
+key.properties
+*.jks
+*.keystore
+# psql password files
+.pgpass
+pgpass.conf
+
+# --- Family financial data (in-app exports, DB dumps) ---
+/exports/
+/backups/
+*.dump
+*.backup
+vault-export*
+transactions*.csv
+*.sqlite
+*.sqlite3
+*.db
+
+# --- Flutter / Dart ---
+.dart_tool/
+.packages
+.pub/
+.pub-cache/
+/build/
+/coverage/
+.flutter-plugins
+.flutter-plugins-dependencies
+**/doc/api/
+*.symbols
+app.*.map.json
+/debugInfo/
+# pubspec.lock is committed on purpose (this is an app, not a package)
+
+# --- Android ---
+**/android/.gradle/
+**/android/.kotlin/
+**/android/.cxx/
+**/android/captures/
+**/android/local.properties
+**/android/**/GeneratedPluginRegistrant.java
+**/android/app/debug/
+**/android/app/profile/
+**/android/app/release/
+*.apk
+*.aab
+*.hprof
+hs_err_pid*
+
+# --- Supabase CLI ---
+supabase/.temp/
+supabase/.branches/
+
+# --- IDE ---
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/*
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# --- Claude Code local settings ---
+.claude/settings.local.json
+CLAUDE.local.md
+
+# --- OS and misc ---
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.swp
+*~
+*.md
+!docs/RESTORE.md

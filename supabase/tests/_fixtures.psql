@@ -1,0 +1,28 @@
+-- Shared rows, included with \ir inside each test's transaction.
+-- Two vaults, so cross-vault references can be attempted. Ids are readable:
+--   a... = vault A, b... = vault B.
+insert into public.vaults (id, name) values
+  ('a0000000-0000-4000-8000-000000000000', 'Test A'),
+  ('b0000000-0000-4000-8000-000000000000', 'Test B');
+
+insert into public.members (id, vault_id, auth_uid, display_name, role) values
+  ('a1000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000000',
+   'a9000000-0000-4000-8000-000000000001', 'Admin A', 'admin'),
+  ('b1000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000000',
+   'b9000000-0000-4000-8000-000000000001', 'Admin B', 'admin');
+
+insert into public.accounts (id, vault_id, owner_member_id, name, type) values
+  ('a2000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000000',
+   'a1000000-0000-4000-8000-000000000001', 'Bank A', 'bank'),
+  ('a2000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000000',
+   'a1000000-0000-4000-8000-000000000001', 'Cash A', 'cash'),
+  ('b2000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000000',
+   'b1000000-0000-4000-8000-000000000001', 'Bank B', 'bank');
+
+insert into public.categories (id, vault_id, name, kind, icon, color) values
+  ('a3000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000000',
+   'Food', 'expense', 'food', '#112233'),
+  ('a3000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000000',
+   'Salary', 'income', 'salary', '#445566'),
+  ('b3000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000000',
+   'Food B', 'expense', 'food', '#112233');
