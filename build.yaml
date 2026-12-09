@@ -1,0 +1,7 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Keeps microseconds, which the pull cursor's (id, updated_at) dedupe needs.
+          store_date_time_values_as_text: true
