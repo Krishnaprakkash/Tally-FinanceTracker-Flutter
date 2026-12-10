@@ -4593,6 +4593,17 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxEntry> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _parkedAtMeta = const VerificationMeta(
+    'parkedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> parkedAt = GeneratedColumn<DateTime>(
+    'parked_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -4612,6 +4623,7 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxEntry> {
     payload,
     attempts,
     lastError,
+    parkedAt,
     createdAt,
   ];
   @override
@@ -4668,6 +4680,12 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxEntry> {
         lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
       );
     }
+    if (data.containsKey('parked_at')) {
+      context.handle(
+        _parkedAtMeta,
+        parkedAt.isAcceptableOrUnknown(data['parked_at']!, _parkedAtMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -4709,6 +4727,10 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxEntry> {
         DriftSqlType.string,
         data['${effectivePrefix}last_error'],
       ),
+      parkedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}parked_at'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -4731,6 +4753,9 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
   final String payload;
   final int attempts;
   final String? lastError;
+
+  /// Set when the server refused the write. Parked entries are skipped.
+  final DateTime? parkedAt;
   final DateTime createdAt;
   const OutboxEntry({
     required this.id,
@@ -4739,6 +4764,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
     required this.payload,
     required this.attempts,
     this.lastError,
+    this.parkedAt,
     required this.createdAt,
   });
   @override
@@ -4751,6 +4777,9 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
     map['attempts'] = Variable<int>(attempts);
     if (!nullToAbsent || lastError != null) {
       map['last_error'] = Variable<String>(lastError);
+    }
+    if (!nullToAbsent || parkedAt != null) {
+      map['parked_at'] = Variable<DateTime>(parkedAt);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
@@ -4766,6 +4795,9 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
       lastError: lastError == null && nullToAbsent
           ? const Value.absent()
           : Value(lastError),
+      parkedAt: parkedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(parkedAt),
       createdAt: Value(createdAt),
     );
   }
@@ -4782,6 +4814,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
       payload: serializer.fromJson<String>(json['payload']),
       attempts: serializer.fromJson<int>(json['attempts']),
       lastError: serializer.fromJson<String?>(json['lastError']),
+      parkedAt: serializer.fromJson<DateTime?>(json['parkedAt']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -4795,6 +4828,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
       'payload': serializer.toJson<String>(payload),
       'attempts': serializer.toJson<int>(attempts),
       'lastError': serializer.toJson<String?>(lastError),
+      'parkedAt': serializer.toJson<DateTime?>(parkedAt),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -4806,6 +4840,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
     String? payload,
     int? attempts,
     Value<String?> lastError = const Value.absent(),
+    Value<DateTime?> parkedAt = const Value.absent(),
     DateTime? createdAt,
   }) => OutboxEntry(
     id: id ?? this.id,
@@ -4814,6 +4849,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
     payload: payload ?? this.payload,
     attempts: attempts ?? this.attempts,
     lastError: lastError.present ? lastError.value : this.lastError,
+    parkedAt: parkedAt.present ? parkedAt.value : this.parkedAt,
     createdAt: createdAt ?? this.createdAt,
   );
   OutboxEntry copyWithCompanion(OutboxCompanion data) {
@@ -4826,6 +4862,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
       payload: data.payload.present ? data.payload.value : this.payload,
       attempts: data.attempts.present ? data.attempts.value : this.attempts,
       lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      parkedAt: data.parkedAt.present ? data.parkedAt.value : this.parkedAt,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -4839,6 +4876,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
           ..write('payload: $payload, ')
           ..write('attempts: $attempts, ')
           ..write('lastError: $lastError, ')
+          ..write('parkedAt: $parkedAt, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -4852,6 +4890,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
     payload,
     attempts,
     lastError,
+    parkedAt,
     createdAt,
   );
   @override
@@ -4864,6 +4903,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
           other.payload == this.payload &&
           other.attempts == this.attempts &&
           other.lastError == this.lastError &&
+          other.parkedAt == this.parkedAt &&
           other.createdAt == this.createdAt);
 }
 
@@ -4874,6 +4914,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxEntry> {
   final Value<String> payload;
   final Value<int> attempts;
   final Value<String?> lastError;
+  final Value<DateTime?> parkedAt;
   final Value<DateTime> createdAt;
   const OutboxCompanion({
     this.id = const Value.absent(),
@@ -4882,6 +4923,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxEntry> {
     this.payload = const Value.absent(),
     this.attempts = const Value.absent(),
     this.lastError = const Value.absent(),
+    this.parkedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   OutboxCompanion.insert({
@@ -4891,6 +4933,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxEntry> {
     required String payload,
     this.attempts = const Value.absent(),
     this.lastError = const Value.absent(),
+    this.parkedAt = const Value.absent(),
     required DateTime createdAt,
   }) : targetTable = Value(targetTable),
        rowId = Value(rowId),
@@ -4903,6 +4946,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxEntry> {
     Expression<String>? payload,
     Expression<int>? attempts,
     Expression<String>? lastError,
+    Expression<DateTime>? parkedAt,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -4912,6 +4956,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxEntry> {
       if (payload != null) 'payload': payload,
       if (attempts != null) 'attempts': attempts,
       if (lastError != null) 'last_error': lastError,
+      if (parkedAt != null) 'parked_at': parkedAt,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -4923,6 +4968,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxEntry> {
     Value<String>? payload,
     Value<int>? attempts,
     Value<String?>? lastError,
+    Value<DateTime?>? parkedAt,
     Value<DateTime>? createdAt,
   }) {
     return OutboxCompanion(
@@ -4932,6 +4978,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxEntry> {
       payload: payload ?? this.payload,
       attempts: attempts ?? this.attempts,
       lastError: lastError ?? this.lastError,
+      parkedAt: parkedAt ?? this.parkedAt,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -4957,6 +5004,9 @@ class OutboxCompanion extends UpdateCompanion<OutboxEntry> {
     if (lastError.present) {
       map['last_error'] = Variable<String>(lastError.value);
     }
+    if (parkedAt.present) {
+      map['parked_at'] = Variable<DateTime>(parkedAt.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -4972,6 +5022,7 @@ class OutboxCompanion extends UpdateCompanion<OutboxEntry> {
           ..write('payload: $payload, ')
           ..write('attempts: $attempts, ')
           ..write('lastError: $lastError, ')
+          ..write('parkedAt: $parkedAt, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -7520,6 +7571,7 @@ typedef $$OutboxTableCreateCompanionBuilder = OutboxCompanion Function({
   required String payload,
   Value<int> attempts,
   Value<String?> lastError,
+  Value<DateTime?> parkedAt,
   required DateTime createdAt,
 });
 typedef $$OutboxTableUpdateCompanionBuilder = OutboxCompanion Function({
@@ -7529,6 +7581,7 @@ typedef $$OutboxTableUpdateCompanionBuilder = OutboxCompanion Function({
   Value<String> payload,
   Value<int> attempts,
   Value<String?> lastError,
+  Value<DateTime?> parkedAt,
   Value<DateTime> createdAt,
 });
 
@@ -7568,6 +7621,11 @@ class $$OutboxTableFilterComposer
 
   ColumnFilters<String> get lastError => $composableBuilder(
     column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get parkedAt => $composableBuilder(
+    column: $table.parkedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7616,6 +7674,11 @@ class $$OutboxTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get parkedAt => $composableBuilder(
+    column: $table.parkedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -7650,6 +7713,9 @@ class $$OutboxTableAnnotationComposer
 
   GeneratedColumn<String> get lastError =>
       $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get parkedAt =>
+      $composableBuilder(column: $table.parkedAt, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -7692,6 +7758,7 @@ class $$OutboxTableTableManager
                 Value<String> payload = const Value.absent(),
                 Value<int> attempts = const Value.absent(),
                 Value<String?> lastError = const Value.absent(),
+                Value<DateTime?> parkedAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => OutboxCompanion(
                 id: id,
@@ -7700,6 +7767,7 @@ class $$OutboxTableTableManager
                 payload: payload,
                 attempts: attempts,
                 lastError: lastError,
+                parkedAt: parkedAt,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -7710,6 +7778,7 @@ class $$OutboxTableTableManager
                 required String payload,
                 Value<int> attempts = const Value.absent(),
                 Value<String?> lastError = const Value.absent(),
+                Value<DateTime?> parkedAt = const Value.absent(),
                 required DateTime createdAt,
               }) => OutboxCompanion.insert(
                 id: id,
@@ -7718,6 +7787,7 @@ class $$OutboxTableTableManager
                 payload: payload,
                 attempts: attempts,
                 lastError: lastError,
+                parkedAt: parkedAt,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0

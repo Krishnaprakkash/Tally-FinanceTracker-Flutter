@@ -19,6 +19,16 @@ void main() {
     });
   });
 
+  test('parseBalanceToPaise allows blank and zero', () {
+    for (final zero in ['', '0', '₹ 0.00', '.0']) {
+      expect(parseBalanceToPaise(zero), 0, reason: zero);
+    }
+    expect(parseBalanceToPaise('1,234.5'), 123450);
+    for (final bad in ['.', '-5', 'abc', '0.001']) {
+      expect(parseBalanceToPaise(bad), isNull, reason: bad);
+    }
+  });
+
   group('parseAmountToPaise', () {
     test('valid inputs', () {
       expect(parseAmountToPaise('1234'), 123400);

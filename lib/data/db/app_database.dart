@@ -81,6 +81,43 @@ class AppDatabase extends _$AppDatabase {
   Stream<List<Budget>> watchBudgets() =>
       (select(budgets)..where((b) => b.deletedAt.isNull())).watch();
 
+  Stream<List<RecurringRule>> watchRecurringRules() =>
+      (select(recurringRules)..where((r) => r.deletedAt.isNull())).watch();
+
+  /// The newest date [ruleId] has made a transaction for. Deleted ones count:
+  /// the server never makes that date again.
+  Future<String?> lastOccurrence(String ruleId) async {
+    final newest = transactions.occurrenceDate.max();
+    final query = selectOnly(transactions)
+      ..addColumns([newest])
+      ..where(transactions.recurringRuleId.equals(ruleId));
+    return (await query.getSingle()).read(newest);
+  }
+
+  /// The account a new transaction starts on: the open account [memberId] last
+  /// entered something against, else their cash account, else any open one.
+  Future<String?> defaultAccountId(String memberId) async {
+    final row = await customSelect(
+      '''
+      SELECT a.id
+      FROM accounts a
+      LEFT JOIN transactions t
+        ON t.account_id = a.id AND t.created_by = ?1
+        AND t.recurring_rule_id IS NULL AND t.deleted_at IS NULL
+      WHERE a.deleted_at IS NULL AND a.closed = 0
+      GROUP BY a.id
+      ORDER BY MAX(t.client_modified_at) DESC NULLS LAST,
+        a.owner_member_id = ?1 DESC,
+        a.type = 'cash' DESC,
+        a.name COLLATE NOCASE
+      LIMIT 1
+      ''',
+      variables: [Variable.withString(memberId)],
+      readsFrom: {accounts, transactions},
+    ).getSingleOrNull();
+    return row?.read<String>('id');
+  }
+
   // ---- Balances ----
 
   // Signed effect of one transaction on account `a`: money in is positive.

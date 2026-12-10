@@ -13,6 +13,23 @@ String formatPaise(int paise, {bool showFraction = true, bool symbol = true}) {
   return '${negative ? '-' : ''}${symbol ? '₹' : ''}$body';
 }
 
+/// A short form for chart axes: `₹500`, `₹1.5k`, `₹2L`, `₹1.2Cr`.
+String formatPaiseCompact(int paise) {
+  final rupees = paise.abs() ~/ 100;
+  final (unit, suffix) = rupees >= 10000000
+      ? (10000000, 'Cr')
+      : rupees >= 100000
+          ? (100000, 'L')
+          : rupees >= 1000
+              ? (1000, 'k')
+              : (1, '');
+  final tenths = (rupees * 10 + unit ~/ 2) ~/ unit;
+  final number = tenths % 10 == 0
+      ? '${tenths ~/ 10}'
+      : '${tenths ~/ 10}.${tenths % 10}';
+  return '${paise < 0 ? '-' : ''}₹$number$suffix';
+}
+
 String _groupIndian(String digits) {
   if (digits.length <= 3) return digits;
   final last3 = digits.substring(digits.length - 3);
@@ -24,6 +41,14 @@ String _groupIndian(String digits) {
   }
   if (rest.isNotEmpty) parts.insert(0, rest);
   return '${parts.join(',')},$last3';
+}
+
+/// Like [parseAmountToPaise], but for an opening balance: blank or zero is 0.
+/// Returns null when invalid.
+int? parseBalanceToPaise(String input) {
+  final s = input.replaceAll(RegExp(r'[₹,\s]'), '');
+  if (s != '.' && RegExp(r'^0*(\.0{0,2})?$').hasMatch(s)) return 0;
+  return parseAmountToPaise(input);
 }
 
 /// Parses user-typed text into paise. Returns null when invalid or not

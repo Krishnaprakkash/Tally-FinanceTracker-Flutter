@@ -85,7 +85,9 @@ class LocalWriter {
   ) {
     final payload = _wire(row);
     return _db.transaction(() async {
-      await _db.into(table).insertOnConflictUpdate(row);
+      // Replace, not upsert: Drift's upsert would leave a column that was
+      // cleared to null (a note, `deleted_at`) at its old value.
+      await _db.into(table).insert(row, mode: InsertMode.insertOrReplace);
       await _db.into(_db.outbox).insert(
             OutboxCompanion.insert(
               targetTable: name,

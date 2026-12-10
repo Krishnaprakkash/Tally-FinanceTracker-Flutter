@@ -156,6 +156,9 @@ class Outbox extends Table {
   TextColumn get payload => text()();
   IntColumn get attempts => integer().withDefault(const Constant(0))();
   TextColumn get lastError => text().nullable()();
+
+  /// Set when the server refused the write. Parked entries are skipped.
+  DateTimeColumn get parkedAt => dateTime().nullable()();
   DateTimeColumn get createdAt => dateTime()();
 }
 
