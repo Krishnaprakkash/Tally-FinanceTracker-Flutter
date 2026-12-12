@@ -4,10 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('the axis has round steps and holds negative values', () {
-    expect(axisScale([4300000, 12000000]),
-        (min: 0, max: 15000000, step: 5000000));
-    expect(axisScale([-20000, 90000]),
-        (min: -50000, max: 100000, step: 50000));
+    expect(axisScale([4300000, 12000000]), (
+      min: 0,
+      max: 15000000,
+      step: 5000000,
+    ));
+    expect(axisScale([-20000, 90000]), (min: -50000, max: 100000, step: 50000));
     expect(axisScale([0, 0]), (min: 0, max: 10000, step: 10000));
   });
 

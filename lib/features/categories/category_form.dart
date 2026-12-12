@@ -39,7 +39,8 @@ class _CategoryFormState extends ConsumerState<CategoryFormScreen> {
     if (me == null) return;
     setState(() => _saving = true);
     final now = DateTime.now().toUtc();
-    final base = widget.category ??
+    final base =
+        widget.category ??
         Category(
           id: newId(),
           vaultId: me.vaultId,
@@ -51,15 +52,21 @@ class _CategoryFormState extends ConsumerState<CategoryFormScreen> {
           clientModifiedAt: now,
           updatedAt: now,
         );
-    await ref.read(localWriterProvider).saveCategory(
-        base.copyWith(name: _name.text.trim(), icon: _icon, color: _color));
+    await ref
+        .read(localWriterProvider)
+        .saveCategory(
+          base.copyWith(name: _name.text.trim(), icon: _icon, color: _color),
+        );
     if (mounted) Navigator.of(context).pop();
   }
 
   Future<void> _remove(Category category) async {
-    final removed = await confirmAndRemove(context, ref,
-        name: category.name,
-        remove: () => ref.read(removerProvider).removeCategory(category.id));
+    final removed = await confirmAndRemove(
+      context,
+      ref,
+      name: category.name,
+      remove: () => ref.read(removerProvider).removeCategory(category.id),
+    );
     if (removed && mounted) Navigator.of(context).pop();
   }
 
@@ -71,7 +78,8 @@ class _CategoryFormState extends ConsumerState<CategoryFormScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-            existing == null ? 'New $kind category' : 'Edit $kind category'),
+          existing == null ? 'New $kind category' : 'Edit $kind category',
+        ),
         actions: [
           if (existing != null)
             IconButton(
@@ -90,7 +98,8 @@ class _CategoryFormState extends ConsumerState<CategoryFormScreen> {
               controller: _name,
               decoration: const InputDecoration(labelText: 'Name'),
               textCapitalization: TextCapitalization.words,
-              validator: (v) => (v ?? '').trim().isEmpty ? 'Enter a name' : null,
+              validator: (v) =>
+                  (v ?? '').trim().isEmpty ? 'Enter a name' : null,
             ),
             const SizedBox(height: 16),
             const Text('Colour'),
@@ -123,8 +132,9 @@ class _CategoryFormState extends ConsumerState<CategoryFormScreen> {
                 for (final e in categoryIcons.entries)
                   IconButton(
                     style: IconButton.styleFrom(
-                      backgroundColor:
-                          e.key == _icon ? scheme.secondaryContainer : null,
+                      backgroundColor: e.key == _icon
+                          ? scheme.secondaryContainer
+                          : null,
                     ),
                     icon: Icon(e.value),
                     onPressed: () => setState(() => _icon = e.key),

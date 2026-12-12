@@ -41,8 +41,7 @@ Stream<void> serverChanges(SupabaseClient client) {
 
 /// One event each time the phone gets a network connection (and one on listen
 /// if it already has one).
-Stream<void> networkRegained() => Connectivity()
-    .onConnectivityChanged
+Stream<void> networkRegained() => Connectivity().onConnectivityChanged
     .map((results) => results.any((r) => r != ConnectivityResult.none))
     .distinct()
     .where((connected) => connected);

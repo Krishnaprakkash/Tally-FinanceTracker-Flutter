@@ -21,17 +21,17 @@ class PickerChip<T extends Object> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: FilterChip(
-          label: Text(value == null ? name : options[value] ?? name),
-          selected: value != null,
-          showCheckmark: false,
-          onSelected: (_) async {
-            final picked = await _pick(context);
-            if (picked != null) onChanged(picked.value);
-          },
-        ),
-      );
+    padding: const EdgeInsets.only(right: 8),
+    child: FilterChip(
+      label: Text(value == null ? name : options[value] ?? name),
+      selected: value != null,
+      showCheckmark: false,
+      onSelected: (_) async {
+        final picked = await _pick(context);
+        if (picked != null) onChanged(picked.value);
+      },
+    ),
+  );
 
   /// Null if dismissed; otherwise the choice, where a null value is "All".
   Future<({T? value})?> _pick(BuildContext context) =>
@@ -41,10 +41,10 @@ class PickerChip<T extends Object> extends StatelessWidget {
         showDragHandle: true,
         builder: (ctx) {
           Widget option(T? v, String label) => ListTile(
-                title: Text(label),
-                trailing: v == value ? const Icon(Icons.check) : null,
-                onTap: () => Navigator.pop(ctx, (value: v)),
-              );
+            title: Text(label),
+            trailing: v == value ? const Icon(Icons.check) : null,
+            onTap: () => Navigator.pop(ctx, (value: v)),
+          );
           return SafeArea(
             child: ListView(
               shrinkWrap: true,

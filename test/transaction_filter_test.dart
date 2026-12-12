@@ -28,8 +28,7 @@ void main() {
     _txn('transfer', 'a', to: 'b'),
   ];
   const owners = {'a': 'm1', 'b': 'm2'};
-  List<String> ids(TxnFilter f) =>
-      [for (final t in f.apply(all, owners)) t.id];
+  List<String> ids(TxnFilter f) => [for (final t in f.apply(all, owners)) t.id];
 
   test('member means the owner of the paying account', () {
     expect(ids(const TxnFilter(memberId: 'm2')), ['theirs']);
@@ -42,7 +41,9 @@ void main() {
 
   test('filters combine', () {
     expect(ids(const TxnFilter(month: '2026-12', categoryId: 'c')), ['mine']);
-    expect(ids(const TxnFilter(month: '2026-12', type: TransactionType.transfer)),
-        ['transfer']);
+    expect(
+      ids(const TxnFilter(month: '2026-12', type: TransactionType.transfer)),
+      ['transfer'],
+    );
   });
 }

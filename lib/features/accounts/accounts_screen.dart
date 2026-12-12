@@ -5,7 +5,9 @@ import '../../core/money.dart';
 import '../../data/db/app_database.dart';
 import '../../data/db/enums.dart';
 import '../../data/providers.dart';
+import '../common/tap_card.dart';
 import 'account_form.dart';
+import 'account_tile.dart';
 import 'account_type_ui.dart';
 
 class AccountsScreen extends ConsumerWidget {
@@ -24,31 +26,17 @@ class AccountsScreen extends ConsumerWidget {
       return m.active ? m.displayName : '${m.displayName} (inactive)';
     }
 
-    void edit([Account? account]) =>
-        Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => AccountFormScreen(account: account)));
+    void edit([Account? account]) => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AccountFormScreen(account: account),
+      ),
+    );
 
-    Widget tile(AccountBalance b) {
-      final a = b.account;
-      final limit = a.creditLimitMinor;
-      return ListTile(
-        leading: Icon(a.type.icon),
-        title: Text(a.name),
-        subtitle: Text([
-          owner(a),
-          if (limit != null) 'limit ${formatPaise(limit, showFraction: false)}',
-        ].where((s) => s.isNotEmpty).join(' · ')),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(formatPaise(b.balanceMinor), style: text.titleMedium),
-            if (a.type.isLiability) Text('outstanding', style: text.bodySmall),
-          ],
-        ),
-        onTap: () => edit(a),
-      );
-    }
+    Widget tile(AccountBalance b) => AccountTile(
+      balance: b,
+      owner: owner(b.account),
+      onTap: () => edit(b.account),
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('Accounts')),
@@ -81,18 +69,22 @@ class AccountsScreen extends ConsumerWidget {
                   title: Text('Closed (${closed.length})'),
                   children: [
                     for (final b in closed)
-                      ListTile(
-                        leading: Icon(b.account.type.icon),
-                        title: Text(b.account.name),
-                        subtitle: Text([
-                          owner(b.account),
-                          formatPaise(b.balanceMinor),
-                        ].where((s) => s.isNotEmpty).join(' · ')),
-                        trailing: TextButton(
-                          onPressed: () => ref
-                              .read(localWriterProvider)
-                              .saveAccount(b.account.copyWith(closed: false)),
-                          child: const Text('Reopen'),
+                      TapCard(
+                        child: ListTile(
+                          leading: Icon(b.account.type.icon),
+                          title: Text(b.account.name),
+                          subtitle: Text(
+                            [
+                              owner(b.account),
+                              formatPaise(b.balanceMinor),
+                            ].where((s) => s.isNotEmpty).join(' · '),
+                          ),
+                          trailing: TextButton(
+                            onPressed: () => ref
+                                .read(localWriterProvider)
+                                .saveAccount(b.account.copyWith(closed: false)),
+                            child: const Text('Reopen'),
+                          ),
                         ),
                       ),
                   ],

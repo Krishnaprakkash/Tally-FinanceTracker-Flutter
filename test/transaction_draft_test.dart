@@ -6,16 +6,16 @@ import 'package:flutter_test/flutter_test.dart';
 final _t0 = DateTime.utc(2026, 12, 1);
 
 Category _category(CategoryKind kind) => Category(
-      id: kind.wire,
-      vaultId: 'v1',
-      name: kind.wire,
-      kind: kind,
-      icon: 'category',
-      color: '#112233',
-      closed: false,
-      clientModifiedAt: _t0,
-      updatedAt: _t0,
-    );
+  id: kind.wire,
+  vaultId: 'v1',
+  name: kind.wire,
+  kind: kind,
+  icon: 'category',
+  color: '#112233',
+  closed: false,
+  clientModifiedAt: _t0,
+  updatedAt: _t0,
+);
 
 final _expense = _category(CategoryKind.expense);
 final _income = _category(CategoryKind.income);
@@ -27,16 +27,15 @@ TxnDraft _draft(
   String? to,
   Category? category,
   String note = '',
-}) =>
-    TxnDraft(
-      type: type,
-      amountMinor: amount,
-      accountId: account,
-      toAccountId: to,
-      category: category,
-      occurredOn: '2026-12-10',
-      note: note,
-    );
+}) => TxnDraft(
+  type: type,
+  amountMinor: amount,
+  accountId: account,
+  toAccountId: to,
+  category: category,
+  occurredOn: '2026-12-10',
+  note: note,
+);
 
 void main() {
   test('each type takes only its own kind of category', () {
@@ -54,21 +53,30 @@ void main() {
   test('a transfer needs a different target account and no category', () {
     expect(_draft(TransactionType.transfer, to: 'b').validate(), isEmpty);
     expect(_draft(TransactionType.transfer).validate(), {TxnError.toAccount});
-    expect(_draft(TransactionType.transfer, to: 'a').validate(),
-        {TxnError.sameAccount});
+    expect(_draft(TransactionType.transfer, to: 'a').validate(), {
+      TxnError.sameAccount,
+    });
   });
 
   test('amount must be positive and an account picked', () {
     for (final amount in [null, 0, -1]) {
       expect(
-          _draft(TransactionType.expense, category: _expense, amount: amount)
-              .validate(),
-          {TxnError.amount});
+        _draft(
+          TransactionType.expense,
+          category: _expense,
+          amount: amount,
+        ).validate(),
+        {TxnError.amount},
+      );
     }
     expect(
-        _draft(TransactionType.expense, category: _expense, account: null)
-            .validate(),
-        {TxnError.account});
+      _draft(
+        TransactionType.expense,
+        category: _expense,
+        account: null,
+      ).validate(),
+      {TxnError.account},
+    );
   });
 
   test('applying drops fields left over from another type', () {
@@ -88,9 +96,11 @@ void main() {
       updatedAt: _t0,
     );
 
-    final transfer =
-        _draft(TransactionType.transfer, to: 'b', category: _expense)
-            .applyTo(base);
+    final transfer = _draft(
+      TransactionType.transfer,
+      to: 'b',
+      category: _expense,
+    ).applyTo(base);
     expect(transfer.toAccountId, 'b');
     expect(transfer.categoryId, isNull);
     expect(transfer.note, isNull);
@@ -98,9 +108,12 @@ void main() {
     expect(transfer.recurringRuleId, 'r');
     expect(transfer.occurrenceDate, '2026-12-01');
 
-    final expense =
-        _draft(TransactionType.expense, to: 'b', category: _expense, note: ' x ')
-            .applyTo(transfer);
+    final expense = _draft(
+      TransactionType.expense,
+      to: 'b',
+      category: _expense,
+      note: ' x ',
+    ).applyTo(transfer);
     expect(expense.toAccountId, isNull);
     expect(expense.categoryId, 'expense');
     expect(expense.note, 'x');

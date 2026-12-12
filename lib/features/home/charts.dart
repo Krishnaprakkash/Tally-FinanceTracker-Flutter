@@ -13,13 +13,13 @@ import 'axis_scale.dart';
 /// against both surfaces.
 Color incomeColor(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF3987E5)
-        : const Color(0xFF2A78D6);
+    ? const Color(0xFF3987E5)
+    : const Color(0xFF2A78D6);
 
 Color spendingColor(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFFD95926)
-        : const Color(0xFFEB6834);
+    ? const Color(0xFFD95926)
+    : const Color(0xFFEB6834);
 
 String _shortMonth(String month) =>
     DateFormat('MMM').format(DateTime.parse('$month-01'));
@@ -37,8 +37,9 @@ FlTitlesData _titles(
   AxisScale scale,
 ) {
   final theme = Theme.of(context);
-  final style = theme.textTheme.labelSmall
-      ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+  final style = theme.textTheme.labelSmall?.copyWith(
+    color: theme.colorScheme.onSurfaceVariant,
+  );
   return FlTitlesData(
     topTitles: const AxisTitles(),
     rightTitles: const AxisTitles(),
@@ -87,13 +88,13 @@ FlGridData _grid(BuildContext context, AxisScale scale) {
 }
 
 FlDotData _dots(Color color, Color surface) => FlDotData(
-      getDotPainter: (_, _, _, _) => FlDotCirclePainter(
-        radius: 4,
-        color: color,
-        strokeWidth: 2,
-        strokeColor: surface,
-      ),
-    );
+  getDotPainter: (_, _, _, _) => FlDotCirclePainter(
+    radius: 4,
+    color: color,
+    strokeWidth: 2,
+    strokeColor: surface,
+  ),
+);
 
 /// Income and spending bars per month, with net savings as a line over them.
 class IncomeSpendingChart extends StatelessWidget {
@@ -131,65 +132,76 @@ class IncomeSpendingChart extends StatelessWidget {
       // sits on top. `spaceAround` centres group i where x = i falls below.
       child: Stack(
         children: [
-          BarChart(BarChartData(
-            minY: scale.min.toDouble(),
-            maxY: scale.max.toDouble(),
-            alignment: BarChartAlignment.spaceAround,
-            titlesData: titles,
-            gridData: _grid(context, scale),
-            borderData: FlBorderData(show: false),
-            barGroups: [
-              for (final (i, m) in months.indexed)
-                BarChartGroupData(x: i, barsSpace: 2, barRods: [
-                  rod(m.incomeMinor, income),
-                  rod(m.spendingMinor, spending),
-                ]),
-            ],
-            barTouchData: BarTouchData(
-              // The whole column is the target, not just the thin bars.
-              touchExtraThreshold:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 200),
-              touchTooltipData: BarTouchTooltipData(
-                fitInsideHorizontally: true,
-                fitInsideVertically: true,
-                getTooltipColor: (_) => colors.inverseSurface,
-                getTooltipItem: (group, _, _, _) {
-                  final m = months[group.x];
-                  return BarTooltipItem(
-                    '${_longMonth(m.month)}\n'
-                    'Income ${formatPaise(m.incomeMinor)}\n'
-                    'Spent ${formatPaise(m.spendingMinor)}\n'
-                    'Net ${formatPaise(net[group.x])}',
-                    theme.textTheme.bodySmall!
-                        .copyWith(color: colors.onInverseSurface),
-                  );
-                },
-              ),
-            ),
-          )),
-          IgnorePointer(
-            child: LineChart(LineChartData(
-              minX: -0.5,
-              maxX: months.length - 0.5,
+          BarChart(
+            BarChartData(
               minY: scale.min.toDouble(),
               maxY: scale.max.toDouble(),
-              // Same reserved space as the bars, but nothing drawn twice.
+              alignment: BarChartAlignment.spaceAround,
               titlesData: titles,
-              gridData: const FlGridData(show: false),
+              gridData: _grid(context, scale),
               borderData: FlBorderData(show: false),
-              lineTouchData: const LineTouchData(enabled: false),
-              lineBarsData: [
-                LineChartBarData(
-                  spots: [
-                    for (final (i, v) in net.indexed)
-                      FlSpot(i.toDouble(), v.toDouble()),
-                  ],
-                  color: colors.onSurface,
-                  barWidth: 2,
-                  dotData: _dots(colors.onSurface, colors.surface),
-                ),
+              barGroups: [
+                for (final (i, m) in months.indexed)
+                  BarChartGroupData(
+                    x: i,
+                    barsSpace: 2,
+                    barRods: [
+                      rod(m.incomeMinor, income),
+                      rod(m.spendingMinor, spending),
+                    ],
+                  ),
               ],
-            )),
+              barTouchData: BarTouchData(
+                // The whole column is the target, not just the thin bars.
+                touchExtraThreshold: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 200,
+                ),
+                touchTooltipData: BarTouchTooltipData(
+                  fitInsideHorizontally: true,
+                  fitInsideVertically: true,
+                  getTooltipColor: (_) => colors.inverseSurface,
+                  getTooltipItem: (group, _, _, _) {
+                    final m = months[group.x];
+                    return BarTooltipItem(
+                      '${_longMonth(m.month)}\n'
+                      'Income ${formatPaise(m.incomeMinor)}\n'
+                      'Spent ${formatPaise(m.spendingMinor)}\n'
+                      'Net ${formatPaise(net[group.x])}',
+                      theme.textTheme.bodySmall!.copyWith(
+                        color: colors.onInverseSurface,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+          IgnorePointer(
+            child: LineChart(
+              LineChartData(
+                minX: -0.5,
+                maxX: months.length - 0.5,
+                minY: scale.min.toDouble(),
+                maxY: scale.max.toDouble(),
+                // Same reserved space as the bars, but nothing drawn twice.
+                titlesData: titles,
+                gridData: const FlGridData(show: false),
+                borderData: FlBorderData(show: false),
+                lineTouchData: const LineTouchData(enabled: false),
+                lineBarsData: [
+                  LineChartBarData(
+                    spots: [
+                      for (final (i, v) in net.indexed)
+                        FlSpot(i.toDouble(), v.toDouble()),
+                    ],
+                    color: colors.onSurface,
+                    barWidth: 2,
+                    dotData: _dots(colors.onSurface, colors.surface),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
@@ -211,43 +223,46 @@ class SpendingTrendChart extends StatelessWidget {
 
     return SizedBox(
       height: _chartHeight,
-      child: LineChart(LineChartData(
-        minX: -0.5,
-        maxX: months.length - 0.5,
-        minY: scale.min.toDouble(),
-        maxY: scale.max.toDouble(),
-        titlesData: _titles(context, months, scale),
-        gridData: _grid(context, scale),
-        borderData: FlBorderData(show: false),
-        lineBarsData: [
-          LineChartBarData(
-            spots: [
-              for (final (i, m) in months.indexed)
-                FlSpot(i.toDouble(), m.spendingMinor.toDouble()),
-            ],
-            color: color,
-            barWidth: 2,
-            dotData: _dots(color, colors.surface),
-          ),
-        ],
-        lineTouchData: LineTouchData(
-          touchSpotThreshold: 32,
-          touchTooltipData: LineTouchTooltipData(
-            fitInsideHorizontally: true,
-            fitInsideVertically: true,
-            getTooltipColor: (_) => colors.inverseSurface,
-            getTooltipItems: (spots) => [
-              for (final s in spots)
-                LineTooltipItem(
-                  '${_longMonth(months[s.spotIndex].month)}\n'
-                  '${formatPaise(months[s.spotIndex].spendingMinor)}',
-                  theme.textTheme.bodySmall!
-                      .copyWith(color: colors.onInverseSurface),
-                ),
-            ],
+      child: LineChart(
+        LineChartData(
+          minX: -0.5,
+          maxX: months.length - 0.5,
+          minY: scale.min.toDouble(),
+          maxY: scale.max.toDouble(),
+          titlesData: _titles(context, months, scale),
+          gridData: _grid(context, scale),
+          borderData: FlBorderData(show: false),
+          lineBarsData: [
+            LineChartBarData(
+              spots: [
+                for (final (i, m) in months.indexed)
+                  FlSpot(i.toDouble(), m.spendingMinor.toDouble()),
+              ],
+              color: color,
+              barWidth: 2,
+              dotData: _dots(color, colors.surface),
+            ),
+          ],
+          lineTouchData: LineTouchData(
+            touchSpotThreshold: 32,
+            touchTooltipData: LineTouchTooltipData(
+              fitInsideHorizontally: true,
+              fitInsideVertically: true,
+              getTooltipColor: (_) => colors.inverseSurface,
+              getTooltipItems: (spots) => [
+                for (final s in spots)
+                  LineTooltipItem(
+                    '${_longMonth(months[s.spotIndex].month)}\n'
+                    '${formatPaise(months[s.spotIndex].spendingMinor)}',
+                    theme.textTheme.bodySmall!.copyWith(
+                      color: colors.onInverseSurface,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
-      )),
+      ),
     );
   }
 }
@@ -269,20 +284,22 @@ class Donut extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          PieChart(PieChartData(
-            startDegreeOffset: -90,
-            centerSpaceRadius: 68,
-            sectionsSpace: slices.length > 1 ? 2 : 0,
-            sections: [
-              for (final s in slices)
-                PieChartSectionData(
-                  value: s.valueMinor.toDouble(),
-                  color: s.color,
-                  radius: 28,
-                  showTitle: false,
-                ),
-            ],
-          )),
+          PieChart(
+            PieChartData(
+              startDegreeOffset: -90,
+              centerSpaceRadius: 68,
+              sectionsSpace: slices.length > 1 ? 2 : 0,
+              sections: [
+                for (final s in slices)
+                  PieChartSectionData(
+                    value: s.valueMinor.toDouble(),
+                    color: s.color,
+                    radius: 28,
+                    showTitle: false,
+                  ),
+              ],
+            ),
+          ),
           SizedBox(
             width: 120,
             child: Column(
@@ -291,8 +308,10 @@ class Donut extends StatelessWidget {
                 Text('Spent', style: theme.textTheme.labelMedium),
                 FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(formatPaise(totalMinor),
-                      style: theme.textTheme.titleLarge),
+                  child: Text(
+                    formatPaise(totalMinor),
+                    style: theme.textTheme.titleLarge,
+                  ),
                 ),
               ],
             ),

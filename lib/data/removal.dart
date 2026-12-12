@@ -21,45 +21,51 @@ class Remover {
   final LocalWriter _writer;
 
   Future<Removal> removeAccount(String id) => _db.transaction(() async {
-        await _checkRules((r) => r.accountId.equals(id) | r.toAccountId.equals(id));
-        if (!await _hasTransactions(
-            (t) => t.accountId.equals(id) | t.toAccountId.equals(id))) {
-          await _writer.deleteAccount(id);
-          return Removal.deleted;
-        }
-        final row = await (_db.select(_db.accounts)..where((a) => a.id.equals(id)))
-            .getSingle();
-        await _writer.saveAccount(row.copyWith(closed: true));
-        return Removal.closed;
-      });
+    await _checkRules((r) => r.accountId.equals(id) | r.toAccountId.equals(id));
+    if (!await _hasTransactions(
+      (t) => t.accountId.equals(id) | t.toAccountId.equals(id),
+    )) {
+      await _writer.deleteAccount(id);
+      return Removal.deleted;
+    }
+    final row = await (_db.select(
+      _db.accounts,
+    )..where((a) => a.id.equals(id))).getSingle();
+    await _writer.saveAccount(row.copyWith(closed: true));
+    return Removal.closed;
+  });
 
   Future<Removal> removeCategory(String id) => _db.transaction(() async {
-        await _checkRules((r) => r.categoryId.equals(id));
-        if (!await _hasTransactions((t) => t.categoryId.equals(id))) {
-          await _writer.deleteCategory(id);
-          return Removal.deleted;
-        }
-        final row = await (_db.select(_db.categories)..where((c) => c.id.equals(id)))
-            .getSingle();
-        await _writer.saveCategory(row.copyWith(closed: true));
-        return Removal.closed;
-      });
+    await _checkRules((r) => r.categoryId.equals(id));
+    if (!await _hasTransactions((t) => t.categoryId.equals(id))) {
+      await _writer.deleteCategory(id);
+      return Removal.deleted;
+    }
+    final row = await (_db.select(
+      _db.categories,
+    )..where((c) => c.id.equals(id))).getSingle();
+    await _writer.saveCategory(row.copyWith(closed: true));
+    return Removal.closed;
+  });
 
   Future<void> _checkRules(
-      Expression<bool> Function($RecurringRulesTable r) uses) async {
-    final rules = await (_db.select(_db.recurringRules)
-          ..where((r) => r.active & r.deletedAt.isNull() & uses(r)))
-        .get();
+    Expression<bool> Function($RecurringRulesTable r) uses,
+  ) async {
+    final rules = await (_db.select(
+      _db.recurringRules,
+    )..where((r) => r.active & r.deletedAt.isNull() & uses(r))).get();
     if (rules.isNotEmpty) throw UsedByRules(rules);
   }
 
   /// Soft-deleted transactions don't count.
   Future<bool> _hasTransactions(
-      Expression<bool> Function($TransactionsTable t) uses) async {
-    final rows = await (_db.select(_db.transactions)
-          ..where((t) => t.deletedAt.isNull() & uses(t))
-          ..limit(1))
-        .get();
+    Expression<bool> Function($TransactionsTable t) uses,
+  ) async {
+    final rows =
+        await (_db.select(_db.transactions)
+              ..where((t) => t.deletedAt.isNull() & uses(t))
+              ..limit(1))
+            .get();
     return rows.isNotEmpty;
   }
 }

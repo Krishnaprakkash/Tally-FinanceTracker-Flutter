@@ -27,12 +27,17 @@ class WelcomeScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Spacer(),
-              Icon(Icons.account_balance_wallet_outlined,
-                  size: 72, color: Theme.of(context).colorScheme.primary),
+              Icon(
+                Icons.account_balance_wallet_outlined,
+                size: 72,
+                color: Theme.of(context).colorScheme.primary,
+              ),
               const SizedBox(height: 16),
-              Text('Family Finance Tracker',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineSmall),
+              Text(
+                'Family Finance Tracker',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
               const Spacer(),
               FilledButton(
                 onPressed: () => context.push('/welcome/join'),
@@ -150,8 +155,10 @@ class _OnboardingFormState extends ConsumerState<_OnboardingForm> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: Text(_error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              child: Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             ),
           FilledButton(
             onPressed: _busy ? null : _go,
@@ -159,7 +166,8 @@ class _OnboardingFormState extends ConsumerState<_OnboardingForm> {
                 ? const SizedBox(
                     height: 20,
                     width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2))
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
                 : Text(widget.submitLabel),
           ),
         ],
@@ -181,7 +189,9 @@ class CreateVaultScreen extends ConsumerWidget {
         _Field('name', 'Your name'),
       ],
       submitLabel: 'Create',
-      submit: (v) => ref.read(authRepositoryProvider).createVault(
+      submit: (v) => ref
+          .read(authRepositoryProvider)
+          .createVault(
             vaultName: v['vault']!,
             displayName: v['name']!,
             timezone: 'Asia/Kolkata',
@@ -216,12 +226,12 @@ class RelinkScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return _OnboardingForm(
       title: 'Re-link this phone',
-      hint: 'New or reinstalled phone? An admin can issue a re-link code '
+      hint:
+          'New or reinstalled phone? An admin can issue a re-link code '
           'for you. Your old phone stops working.',
       fields: const [_Field('code', 'Re-link code', caps: true)],
       submitLabel: 'Link phone',
-      submit: (v) =>
-          ref.read(authRepositoryProvider).redeemRelink(v['code']!),
+      submit: (v) => ref.read(authRepositoryProvider).redeemRelink(v['code']!),
     );
   }
 }

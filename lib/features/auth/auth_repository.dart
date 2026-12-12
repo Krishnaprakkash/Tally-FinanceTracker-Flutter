@@ -23,18 +23,18 @@ class MemberInfo {
   bool get isAdmin => role == MemberRole.admin;
 
   Map<String, Object?> toJson() => {
-        'vault_id': vaultId,
-        'member_id': memberId,
-        'display_name': displayName,
-        'role': role.name,
-      };
+    'vault_id': vaultId,
+    'member_id': memberId,
+    'display_name': displayName,
+    'role': role.name,
+  };
 
   static MemberInfo fromJson(Map<String, dynamic> j) => MemberInfo(
-        vaultId: j['vault_id'] as String,
-        memberId: j['member_id'] as String,
-        displayName: j['display_name'] as String,
-        role: j['role'] == 'admin' ? MemberRole.admin : MemberRole.member,
-      );
+    vaultId: j['vault_id'] as String,
+    memberId: j['member_id'] as String,
+    displayName: j['display_name'] as String,
+    role: j['role'] == 'admin' ? MemberRole.admin : MemberRole.member,
+  );
 }
 
 /// Outcome of a redeem RPC that did not succeed.
@@ -70,7 +70,9 @@ class AuthRepository {
       await secureStorage.delete(key: _membershipKey);
     } else {
       await secureStorage.write(
-          key: _membershipKey, value: jsonEncode(m.toJson()));
+        key: _membershipKey,
+        value: jsonEncode(m.toJson()),
+      );
     }
   }
 
@@ -100,15 +102,21 @@ class AuthRepository {
   }) async {
     await _ensureSignedIn();
     try {
-      await _client.rpc<dynamic>('create_vault', params: {
-        'p_vault_name': vaultName.trim(),
-        'p_display_name': displayName.trim(),
-        'p_timezone': timezone,
-      });
+      await _client.rpc<dynamic>(
+        'create_vault',
+        params: {
+          'p_vault_name': vaultName.trim(),
+          'p_display_name': displayName.trim(),
+          'p_timezone': timezone,
+        },
+      );
     } on PostgrestException catch (e) {
       if (e.message.contains('vault_exists')) {
+        // This phone made it on an earlier try whose reply was lost.
+        if (await fetchMembership() != null) return;
         throw const AuthFailure(
-            'A vault already exists. Ask an admin for an invite code.');
+          'A vault already exists. Ask an admin for an invite code.',
+        );
       }
       rethrow;
     }
@@ -116,36 +124,38 @@ class AuthRepository {
 
   Future<void> redeemInvite(String code, String displayName) async {
     await _ensureSignedIn();
-    final res = await _client.rpc<dynamic>('redeem_invite', params: {
-      'p_code': code.trim(),
-      'p_display_name': displayName.trim(),
-    });
+    final res = await _client.rpc<dynamic>(
+      'redeem_invite',
+      params: {'p_code': code.trim(), 'p_display_name': displayName.trim()},
+    );
     _checkStatus(res);
   }
 
   Future<void> redeemRelink(String code) async {
     await _ensureSignedIn();
-    final res = await _client
-        .rpc<dynamic>('redeem_relink', params: {'p_code': code.trim()});
+    final res = await _client.rpc<dynamic>(
+      'redeem_relink',
+      params: {'p_code': code.trim()},
+    );
     _checkStatus(res);
   }
 
   void _checkStatus(dynamic res) {
     final status = (res as Map<String, dynamic>)['status'] as String;
     switch (status) {
-      case 'ok':
+      // Already linked: an earlier try worked but the app didn't hear back.
+      case 'ok' || 'already_member':
         return;
       case 'invalid_code':
         throw const AuthFailure('Code is wrong, used or expired.');
       case 'rate_limited':
         throw const AuthFailure('Too many tries. Wait a while and retry.');
-      case 'already_member':
-        throw const AuthFailure('This phone is already linked to a member.');
       default:
         throw AuthFailure('Unexpected answer: $status');
     }
   }
 }
 
-final authRepositoryProvider =
-    Provider<AuthRepository>((ref) => AuthRepository(Supabase.instance.client));
+final authRepositoryProvider = Provider<AuthRepository>(
+  (ref) => AuthRepository(Supabase.instance.client),
+);

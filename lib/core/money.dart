@@ -19,10 +19,10 @@ String formatPaiseCompact(int paise) {
   final (unit, suffix) = rupees >= 10000000
       ? (10000000, 'Cr')
       : rupees >= 100000
-          ? (100000, 'L')
-          : rupees >= 1000
-              ? (1000, 'k')
-              : (1, '');
+      ? (100000, 'L')
+      : rupees >= 1000
+      ? (1000, 'k')
+      : (1, '');
   final tenths = (rupees * 10 + unit ~/ 2) ~/ unit;
   final number = tenths % 10 == 0
       ? '${tenths ~/ 10}'
@@ -51,6 +51,18 @@ int? parseBalanceToPaise(String input) {
   return parseAmountToPaise(input);
 }
 
+/// Like [parseBalanceToPaise], but a leading `-` is allowed (an overdrawn
+/// account). Returns null when invalid.
+int? parseSignedBalanceToPaise(String input) {
+  final s = input.trim();
+  if (s.startsWith('-')) {
+    if (s.substring(1).trim().isEmpty) return null;
+    final v = parseBalanceToPaise(s.substring(1));
+    return v == null ? null : -v;
+  }
+  return parseBalanceToPaise(s);
+}
+
 /// Parses user-typed text into paise. Returns null when invalid or not
 /// positive. Accepts `1234`, `1,234.5`, `₹ 1,23,456.78`, `.5`, `12.`.
 /// More than two decimals is invalid (never silently rounded).
@@ -65,7 +77,8 @@ int? parseAmountToPaise(String input) {
   if (whole.isEmpty && frac.isEmpty) return null;
   // 18 digits would overflow int64 paise once multiplied by 100.
   if (whole.length > 16) return null;
-  final paise = (whole.isEmpty ? 0 : int.parse(whole)) * 100 +
+  final paise =
+      (whole.isEmpty ? 0 : int.parse(whole)) * 100 +
       (frac.isEmpty ? 0 : int.parse(frac.padRight(2, '0')));
   return paise > 0 ? paise : null;
 }

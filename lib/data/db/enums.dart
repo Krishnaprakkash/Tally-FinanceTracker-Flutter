@@ -74,7 +74,9 @@ class WireConverter<E extends WireEnum> extends TypeConverter<E, String> {
 const memberRoleConverter = WireConverter<MemberRole>(MemberRole.values);
 const accountTypeConverter = WireConverter<AccountType>(AccountType.values);
 const categoryKindConverter = WireConverter<CategoryKind>(CategoryKind.values);
-const transactionTypeConverter =
-    WireConverter<TransactionType>(TransactionType.values);
-const recurringFreqConverter =
-    WireConverter<RecurringFreq>(RecurringFreq.values);
+const transactionTypeConverter = WireConverter<TransactionType>(
+  TransactionType.values,
+);
+const recurringFreqConverter = WireConverter<RecurringFreq>(
+  RecurringFreq.values,
+);

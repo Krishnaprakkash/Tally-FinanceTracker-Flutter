@@ -18,8 +18,11 @@ class CalendarDate implements Comparable<CalendarDate> {
   final int year, month, day;
 
   @override
-  int compareTo(CalendarDate o) =>
-      year != o.year ? year.compareTo(o.year) : month != o.month ? month.compareTo(o.month) : day.compareTo(o.day);
+  int compareTo(CalendarDate o) => year != o.year
+      ? year.compareTo(o.year)
+      : month != o.month
+      ? month.compareTo(o.month)
+      : day.compareTo(o.day);
 
   @override
   bool operator ==(Object other) =>

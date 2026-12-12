@@ -11,29 +11,35 @@ final databaseProvider = Provider<AppDatabase>((ref) {
   return db;
 });
 
-final localWriterProvider =
-    Provider<LocalWriter>((ref) => LocalWriter(ref.watch(databaseProvider)));
+final localWriterProvider = Provider<LocalWriter>(
+  (ref) => LocalWriter(ref.watch(databaseProvider)),
+);
 
-final removerProvider = Provider<Remover>((ref) =>
-    Remover(ref.watch(databaseProvider), ref.watch(localWriterProvider)));
+final removerProvider = Provider<Remover>(
+  (ref) => Remover(ref.watch(databaseProvider), ref.watch(localWriterProvider)),
+);
 
 // ---- Live local reads ----
 
 /// Live accounts with balances, closed ones included.
 final accountBalancesProvider = StreamProvider<List<AccountBalance>>(
-    (ref) => ref.watch(databaseProvider).watchAccountBalances());
+  (ref) => ref.watch(databaseProvider).watchAccountBalances(),
+);
 
 /// Live categories, closed ones included.
 final categoriesProvider = StreamProvider<List<Category>>(
-    (ref) => ref.watch(databaseProvider).watchCategories());
+  (ref) => ref.watch(databaseProvider).watchCategories(),
+);
 
 /// Live transactions, newest first.
 final transactionsProvider = StreamProvider<List<Txn>>(
-    (ref) => ref.watch(databaseProvider).watchTransactions());
+  (ref) => ref.watch(databaseProvider).watchTransactions(),
+);
 
 /// Live recurring rules as last pulled, paused and ended ones included.
 final recurringRulesProvider = StreamProvider<List<RecurringRule>>(
-    (ref) => ref.watch(databaseProvider).watchRecurringRules());
+  (ref) => ref.watch(databaseProvider).watchRecurringRules(),
+);
 
 /// The vault's timezone as last pulled. It decides what "today" is.
 final vaultTimezoneProvider = StreamProvider<String>((ref) {

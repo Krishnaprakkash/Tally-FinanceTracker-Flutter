@@ -27,8 +27,9 @@ class AccountPicker extends StatelessWidget {
   final String? error;
 
   String _name(Account a) {
-    final owner =
-        a.ownerMemberId == myMemberId ? null : members[a.ownerMemberId];
+    final owner = a.ownerMemberId == myMemberId
+        ? null
+        : members[a.ownerMemberId];
     return owner == null ? a.name : '${a.name} · ${owner.displayName}';
   }
 
@@ -40,7 +41,13 @@ class AccountPicker extends StatelessWidget {
       key: ValueKey('$label $selected ${options.length}'),
       initialValue: selected,
       isExpanded: true,
-      decoration: InputDecoration(labelText: label, errorText: error),
+      decoration: InputDecoration(
+        labelText: label,
+        errorText: error,
+        helperText: options.isEmpty
+            ? 'No account to pick. Add one under More.'
+            : null,
+      ),
       items: [
         for (final a in options)
           DropdownMenuItem(
@@ -73,14 +80,18 @@ class CategoryChips extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (choices.isEmpty) const Text('No categories. Add one under More.'),
         Wrap(
           spacing: 8,
           runSpacing: 4,
           children: [
             for (final c in choices)
               ChoiceChip(
-                avatar: Icon(categoryIcon(c.icon),
-                    size: 18, color: categoryColor(c.color)),
+                avatar: Icon(
+                  categoryIcon(c.icon),
+                  size: 18,
+                  color: categoryColor(c.color),
+                ),
                 label: Text(c.name),
                 showCheckmark: false,
                 selected: c.id == selectedId,
@@ -89,9 +100,12 @@ class CategoryChips extends StatelessWidget {
           ],
         ),
         if (showError)
-          Text('Pick a category',
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.error)),
+          Text(
+            'Pick a category',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
       ],
     );
   }

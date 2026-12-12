@@ -8,6 +8,7 @@ import '../features/auth/session_provider.dart';
 import '../features/budgets/budgets_screen.dart';
 import '../features/categories/categories_screen.dart';
 import '../features/home/home_screen.dart';
+import '../features/home/trends_screen.dart';
 import '../features/members/members_screen.dart';
 import '../features/more/more_screen.dart';
 import '../features/recurring/rules_screen.dart';
@@ -38,49 +39,71 @@ final routerProvider = Provider<GoRouter>((ref) {
 });
 
 final _routes = <RouteBase>[
-    GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
-    GoRoute(
-      path: '/welcome',
-      builder: (_, _) => const WelcomeScreen(),
-      routes: [
-        GoRoute(path: 'join', builder: (_, _) => const JoinScreen()),
-        GoRoute(path: 'relink', builder: (_, _) => const RelinkScreen()),
-        GoRoute(path: 'create', builder: (_, _) => const CreateVaultScreen()),
-      ],
-    ),
-    StatefulShellRoute.indexedStack(
-      builder: (context, state, shell) => _Shell(shell: shell),
-      branches: [
-        StatefulShellBranch(routes: [
-          GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
-        ]),
-        StatefulShellBranch(routes: [
+  GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+  GoRoute(
+    path: '/welcome',
+    builder: (_, _) => const WelcomeScreen(),
+    routes: [
+      GoRoute(path: 'join', builder: (_, _) => const JoinScreen()),
+      GoRoute(path: 'relink', builder: (_, _) => const RelinkScreen()),
+      GoRoute(path: 'create', builder: (_, _) => const CreateVaultScreen()),
+    ],
+  ),
+  StatefulShellRoute.indexedStack(
+    builder: (context, state, shell) => _Shell(shell: shell),
+    branches: [
+      StatefulShellBranch(
+        routes: [
           GoRoute(
-              path: '/transactions',
-              builder: (_, _) => const TransactionsScreen()),
-        ]),
-        StatefulShellBranch(routes: [
+            path: '/home',
+            builder: (_, _) => const HomeScreen(),
+            routes: [
+              GoRoute(path: 'trends', builder: (_, _) => const TrendsScreen()),
+            ],
+          ),
+        ],
+      ),
+      StatefulShellBranch(
+        routes: [
+          GoRoute(
+            path: '/transactions',
+            builder: (_, _) => const TransactionsScreen(),
+          ),
+        ],
+      ),
+      StatefulShellBranch(
+        routes: [
           GoRoute(path: '/budgets', builder: (_, _) => const BudgetsScreen()),
-        ]),
-        StatefulShellBranch(routes: [
+        ],
+      ),
+      StatefulShellBranch(
+        routes: [
           GoRoute(
             path: '/more',
             builder: (_, _) => const MoreScreen(),
             routes: [
               GoRoute(
-                  path: 'accounts', builder: (_, _) => const AccountsScreen()),
+                path: 'accounts',
+                builder: (_, _) => const AccountsScreen(),
+              ),
               GoRoute(
-                  path: 'categories',
-                  builder: (_, _) => const CategoriesScreen()),
+                path: 'categories',
+                builder: (_, _) => const CategoriesScreen(),
+              ),
               GoRoute(
-                  path: 'recurring', builder: (_, _) => const RulesScreen()),
+                path: 'recurring',
+                builder: (_, _) => const RulesScreen(),
+              ),
               GoRoute(
-                  path: 'members', builder: (_, _) => const MembersScreen()),
+                path: 'members',
+                builder: (_, _) => const MembersScreen(),
+              ),
             ],
           ),
-        ]),
-      ],
-    ),
+        ],
+      ),
+    ],
+  ),
 ];
 
 class _Shell extends StatelessWidget {
@@ -97,19 +120,21 @@ class _Shell extends StatelessWidget {
             shell.goBranch(i, initialLocation: i == shell.currentIndex),
         destinations: const [
           NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
-              label: 'Home'),
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Home',
+          ),
           NavigationDestination(
-              icon: Icon(Icons.receipt_long_outlined),
-              selectedIcon: Icon(Icons.receipt_long),
-              label: 'Transactions'),
+            icon: Icon(Icons.receipt_long_outlined),
+            selectedIcon: Icon(Icons.receipt_long),
+            label: 'Transactions',
+          ),
           NavigationDestination(
-              icon: Icon(Icons.pie_chart_outline),
-              selectedIcon: Icon(Icons.pie_chart),
-              label: 'Budgets'),
-          NavigationDestination(
-              icon: Icon(Icons.more_horiz), label: 'More'),
+            icon: Icon(Icons.pie_chart_outline),
+            selectedIcon: Icon(Icons.pie_chart),
+            label: 'Budgets',
+          ),
+          NavigationDestination(icon: Icon(Icons.more_horiz), label: 'More'),
         ],
       ),
     );

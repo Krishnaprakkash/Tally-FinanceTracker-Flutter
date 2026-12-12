@@ -5,19 +5,19 @@ import '../../data/db/enums.dart';
 
 extension TransactionTypeUi on TransactionType {
   String get label => switch (this) {
-        TransactionType.expense => 'Expense',
-        TransactionType.income => 'Income',
-        TransactionType.transfer => 'Transfer',
-        TransactionType.refund => 'Refund',
-      };
+    TransactionType.expense => 'Expense',
+    TransactionType.income => 'Income',
+    TransactionType.transfer => 'Transfer',
+    TransactionType.refund => 'Refund',
+  };
 
   /// The kind of category this type takes. A refund takes an expense category;
   /// a transfer takes none.
   CategoryKind? get categoryKind => switch (this) {
-        TransactionType.expense || TransactionType.refund => CategoryKind.expense,
-        TransactionType.income => CategoryKind.income,
-        TransactionType.transfer => null,
-      };
+    TransactionType.expense || TransactionType.refund => CategoryKind.expense,
+    TransactionType.income => CategoryKind.income,
+    TransactionType.transfer => null,
+  };
 }
 
 enum TxnError { amount, account, toAccount, sameAccount, category }

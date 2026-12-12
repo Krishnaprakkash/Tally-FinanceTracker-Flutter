@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:drift/drift.dart';
-import 'package:flutter/widgets.dart' show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
+import 'package:flutter/widgets.dart'
+    show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -13,11 +14,14 @@ import 'sync_engine.dart';
 import 'sync_remote.dart';
 import 'sync_triggers.dart';
 
-final syncRemoteProvider =
-    Provider<SyncRemote>((ref) => SupabaseRemote(Supabase.instance.client));
+final syncRemoteProvider = Provider<SyncRemote>(
+  (ref) => SupabaseRemote(Supabase.instance.client),
+);
 
 final syncEngineProvider = Provider<SyncEngine>(
-    (ref) => SyncEngine(ref.watch(databaseProvider), ref.watch(syncRemoteProvider)));
+  (ref) =>
+      SyncEngine(ref.watch(databaseProvider), ref.watch(syncRemoteProvider)),
+);
 
 class SyncStatus {
   const SyncStatus({
@@ -53,16 +57,15 @@ class SyncStatus {
     DateTime? lastSyncedAt,
     String? Function()? rejectedError,
     String? Function()? notice,
-  }) =>
-      SyncStatus(
-        online: online ?? this.online,
-        syncing: syncing ?? this.syncing,
-        pending: pending ?? this.pending,
-        rejected: rejected ?? this.rejected,
-        lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
-        rejectedError: rejectedError != null ? rejectedError() : this.rejectedError,
-        notice: notice != null ? notice() : this.notice,
-      );
+  }) => SyncStatus(
+    online: online ?? this.online,
+    syncing: syncing ?? this.syncing,
+    pending: pending ?? this.pending,
+    rejected: rejected ?? this.rejected,
+    lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+    rejectedError: rejectedError != null ? rejectedError() : this.rejectedError,
+    notice: notice != null ? notice() : this.notice,
+  );
 }
 
 /// Wait before retry number [failures] (1-based): 2s, 4s, 8s … up to 5 min.
@@ -86,7 +89,9 @@ class SyncController extends Notifier<SyncStatus> {
 
   @override
   SyncStatus build() {
-    final memberId = ref.watch(sessionProvider.select((s) => s.value?.memberId));
+    final memberId = ref.watch(
+      sessionProvider.select((s) => s.value?.memberId),
+    );
     if (memberId == null) return const SyncStatus();
 
     final db = ref.watch(databaseProvider);
@@ -118,7 +123,8 @@ class SyncController extends Notifier<SyncStatus> {
       },
     );
     final appState = WidgetsBinding.instance.lifecycleState;
-    _foreground = appState == null ||
+    _foreground =
+        appState == null ||
         appState == AppLifecycleState.resumed ||
         appState == AppLifecycleState.inactive;
     if (_foreground) _listen();
@@ -166,11 +172,12 @@ class SyncController extends Notifier<SyncStatus> {
 
   Future<void> _loadLastSynced() async {
     final db = ref.read(databaseProvider);
-    final rows = await (db.select(db.syncState)
-          ..where((s) => s.lastPulledAt.isNotNull())
-          ..orderBy([(s) => OrderingTerm.asc(s.lastPulledAt)])
-          ..limit(1))
-        .get();
+    final rows =
+        await (db.select(db.syncState)
+              ..where((s) => s.lastPulledAt.isNotNull())
+              ..orderBy([(s) => OrderingTerm.asc(s.lastPulledAt)])
+              ..limit(1))
+            .get();
     if (!ref.mounted || rows.isEmpty) return;
     state = state.copyWith(lastSyncedAt: rows.single.lastPulledAt);
   }
@@ -216,5 +223,6 @@ class SyncController extends Notifier<SyncStatus> {
   }
 }
 
-final syncProvider =
-    NotifierProvider<SyncController, SyncStatus>(SyncController.new);
+final syncProvider = NotifierProvider<SyncController, SyncStatus>(
+  SyncController.new,
+);

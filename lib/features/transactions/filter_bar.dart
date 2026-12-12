@@ -31,13 +31,12 @@ class FilterBar extends StatelessWidget {
       T? value,
       FilterOptions<T> options,
       TxnFilter Function(T? v) withValue,
-    ) =>
-        PickerChip<T>(
-          name: name,
-          value: value,
-          options: options,
-          onChanged: (v) => onChanged(withValue(v)),
-        );
+    ) => PickerChip<T>(
+      name: name,
+      value: value,
+      options: options,
+      onChanged: (v) => onChanged(withValue(v)),
+    );
 
     TxnFilter copy({
       String? Function()? month,
@@ -45,14 +44,13 @@ class FilterBar extends StatelessWidget {
       String? Function()? accountId,
       String? Function()? categoryId,
       TransactionType? Function()? type,
-    }) =>
-        TxnFilter(
-          month: month == null ? f.month : month(),
-          memberId: memberId == null ? f.memberId : memberId(),
-          accountId: accountId == null ? f.accountId : accountId(),
-          categoryId: categoryId == null ? f.categoryId : categoryId(),
-          type: type == null ? f.type : type(),
-        );
+    }) => TxnFilter(
+      month: month == null ? f.month : month(),
+      memberId: memberId == null ? f.memberId : memberId(),
+      accountId: accountId == null ? f.accountId : accountId(),
+      categoryId: categoryId == null ? f.categoryId : categoryId(),
+      type: type == null ? f.type : type(),
+    );
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -61,10 +59,18 @@ class FilterBar extends StatelessWidget {
         children: [
           chip('Month', f.month, months, (v) => copy(month: () => v)),
           chip('Member', f.memberId, members, (v) => copy(memberId: () => v)),
-          chip('Account', f.accountId, accounts,
-              (v) => copy(accountId: () => v)),
-          chip('Category', f.categoryId, categories,
-              (v) => copy(categoryId: () => v)),
+          chip(
+            'Account',
+            f.accountId,
+            accounts,
+            (v) => copy(accountId: () => v),
+          ),
+          chip(
+            'Category',
+            f.categoryId,
+            categories,
+            (v) => copy(categoryId: () => v),
+          ),
           chip('Type', f.type, types, (v) => copy(type: () => v)),
           if (!f.isEmpty)
             TextButton(

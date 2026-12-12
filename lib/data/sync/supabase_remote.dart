@@ -37,7 +37,12 @@ class SupabaseRemote implements SyncRemote {
   @override
   Future<WireRow?> fetchRow(String table, String id) async {
     _requireSession();
-    return _client.from(table).select().eq('id', id).maybeSingle().timeout(_timeout);
+    return _client
+        .from(table)
+        .select()
+        .eq('id', id)
+        .maybeSingle()
+        .timeout(_timeout);
   }
 
   @override
@@ -51,7 +56,9 @@ class SupabaseRemote implements SyncRemote {
     var query = _client.from(table).select();
     if (after != null) {
       final at = '"${after.updatedAt}"';
-      query = query.or('updated_at.gt.$at,and(updated_at.eq.$at,id.gt.${after.id})');
+      query = query.or(
+        'updated_at.gt.$at,and(updated_at.eq.$at,id.gt.${after.id})',
+      );
     } else if (since != null) {
       query = query.gt('updated_at', since.toUtc().toIso8601String());
     }
@@ -69,5 +76,12 @@ class SupabaseRemote implements SyncRemote {
 /// Everything else (expired token, server busy, 5xx) is worth retrying.
 bool isPermanentCode(String? code) {
   if (code == null) return false;
-  return const ['22', '23', '42', 'P0', 'PGRST1', 'PGRST2'].any(code.startsWith);
+  return const [
+    '22',
+    '23',
+    '42',
+    'P0',
+    'PGRST1',
+    'PGRST2',
+  ].any(code.startsWith);
 }

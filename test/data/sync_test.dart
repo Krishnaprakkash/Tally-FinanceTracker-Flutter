@@ -28,7 +28,10 @@ class FakeRemote implements SyncRemote {
   /// Stores a row as the server would, stamping `updated_at`.
   WireRow put(String table, WireRow row, {DateTime? updatedAt}) {
     clock = clock.add(const Duration(seconds: 1));
-    final stored = {...row, 'updated_at': (updatedAt ?? clock).toIso8601String()};
+    final stored = {
+      ...row,
+      'updated_at': (updatedAt ?? clock).toIso8601String(),
+    };
     (tables[table] ??= {})[row['id'] as String] = stored;
     return stored;
   }
@@ -72,15 +75,22 @@ class FakeRemote implements SyncRemote {
       return c != 0 ? c : id.compareTo(otherId);
     }
 
-    final rows = (tables[table]?.values ?? const <WireRow>[]).where((r) {
-      final at = r['updated_at'] as String;
-      if (after != null) {
-        return compare(at, r['id'] as String, after.updatedAt, after.id) > 0;
-      }
-      return since == null || DateTime.parse(at).isAfter(since);
-    }).toList()
-      ..sort((a, b) => compare(a['updated_at'] as String, a['id'] as String,
-          b['updated_at'] as String, b['id'] as String));
+    final rows =
+        (tables[table]?.values ?? const <WireRow>[]).where((r) {
+          final at = r['updated_at'] as String;
+          if (after != null) {
+            return compare(at, r['id'] as String, after.updatedAt, after.id) >
+                0;
+          }
+          return since == null || DateTime.parse(at).isAfter(since);
+        }).toList()..sort(
+          (a, b) => compare(
+            a['updated_at'] as String,
+            a['id'] as String,
+            b['updated_at'] as String,
+            b['id'] as String,
+          ),
+        );
     return rows.take(limit).toList();
   }
 }
@@ -91,19 +101,20 @@ WireRow accountRow(
   bool closed = false,
   DateTime? edited,
   DateTime? deleted,
-}) =>
-    {
-      'id': id,
-      'vault_id': 'v1',
-      'owner_member_id': 'm1',
-      'name': name,
-      'type': 'bank',
-      'opening_balance_minor': 0,
-      'credit_limit_minor': null,
-      'closed': closed,
-      'client_modified_at': (edited ?? _t0).toIso8601String(),
-      'deleted_at': deleted?.toIso8601String(),
-    };
+}) => {
+  'id': id,
+  'vault_id': 'v1',
+  'owner_member_id': 'm1',
+  'name': name,
+  'type': 'bank',
+  'opening_balance_minor': 0,
+  'credit_limit_minor': null,
+  'closed': closed,
+  'in_balance': true,
+  'in_savings': true,
+  'client_modified_at': (edited ?? _t0).toIso8601String(),
+  'deleted_at': deleted?.toIso8601String(),
+};
 
 void main() {
   late AppDatabase db;
@@ -121,7 +132,8 @@ void main() {
   });
   tearDown(() => db.close());
 
-  Account account(String id, {String name = 'Bank', bool closed = false}) => Account(
+  Account account(String id, {String name = 'Bank', bool closed = false}) =>
+      Account(
         id: id,
         vaultId: 'v1',
         ownerMemberId: 'm1',
@@ -129,6 +141,8 @@ void main() {
         type: AccountType.bank,
         openingBalanceMinor: 0,
         closed: closed,
+        inBalance: true,
+        inSavings: true,
         clientModifiedAt: _t0,
         updatedAt: _t0,
       );
@@ -168,24 +182,27 @@ void main() {
       expect(await outbox(), isEmpty);
     });
 
-    test('parks a refused row without blocking the rest, and can retry it', () async {
-      remote.reject['bad'] = 'violates check constraint';
-      await writer.saveAccount(account('bad'));
-      await writer.saveAccount(account('good'));
-      await engine.push();
+    test(
+      'parks a refused row without blocking the rest, and can retry it',
+      () async {
+        remote.reject['bad'] = 'violates check constraint';
+        await writer.saveAccount(account('bad'));
+        await writer.saveAccount(account('good'));
+        await engine.push();
 
-      expect(remote.row('accounts', 'good'), isNotNull);
-      final parked = (await outbox()).single;
-      expect(parked.rowId, 'bad');
-      expect(parked.parkedAt, isNotNull);
-      expect(parked.lastError, contains('check constraint'));
+        expect(remote.row('accounts', 'good'), isNotNull);
+        final parked = (await outbox()).single;
+        expect(parked.rowId, 'bad');
+        expect(parked.parkedAt, isNotNull);
+        expect(parked.lastError, contains('check constraint'));
 
-      remote.reject.clear();
-      await engine.retryParked();
-      await engine.push();
-      expect(remote.row('accounts', 'bad'), isNotNull);
-      expect(await outbox(), isEmpty);
-    });
+        remote.reject.clear();
+        await engine.retryParked();
+        await engine.push();
+        expect(remote.row('accounts', 'bad'), isNotNull);
+        expect(await outbox(), isEmpty);
+      },
+    );
 
     test('a later accepted edit replaces a parked one', () async {
       remote.reject['a'] = 'violates check constraint';
@@ -213,8 +230,14 @@ void main() {
     });
 
     test('a stale write is ignored and the newer server row wins', () async {
-      remote.put('accounts',
-          accountRow('a', name: 'Newer', edited: _t0.add(const Duration(hours: 1))));
+      remote.put(
+        'accounts',
+        accountRow(
+          'a',
+          name: 'Newer',
+          edited: _t0.add(const Duration(hours: 1)),
+        ),
+      );
       await writer.saveAccount(account('a', name: 'Older'));
 
       await engine.push();
@@ -256,22 +279,28 @@ void main() {
       expect(member.active, isTrue);
     });
 
-    test('the overlap window catches a late commit and skips rows already seen',
-        () async {
-      remote.put('accounts', accountRow('a'), updatedAt: _t0);
-      await engine.pull();
-      // Marks the local copy, to show that re-reading it changes nothing.
-      await (db.update(db.accounts)..where((a) => a.id.equals('a')))
-          .write(const AccountsCompanion(name: Value('untouched')));
+    test(
+      'the overlap window catches a late commit and skips rows already seen',
+      () async {
+        remote.put('accounts', accountRow('a'), updatedAt: _t0);
+        await engine.pull();
+        // Marks the local copy, to show that re-reading it changes nothing.
+        await (db.update(db.accounts)..where((a) => a.id.equals('a'))).write(
+          const AccountsCompanion(name: Value('untouched')),
+        );
 
-      // Committed after that pull, but stamped a minute before the cursor.
-      remote.put('accounts', accountRow('late'),
-          updatedAt: _t0.subtract(const Duration(minutes: 1)));
-      await engine.pull();
+        // Committed after that pull, but stamped a minute before the cursor.
+        remote.put(
+          'accounts',
+          accountRow('late'),
+          updatedAt: _t0.subtract(const Duration(minutes: 1)),
+        );
+        await engine.pull();
 
-      expect((await local('late')).name, 'Bank');
-      expect((await local('a')).name, 'untouched');
-    });
+        expect((await local('late')).name, 'Bank');
+        expect((await local('a')).name, 'untouched');
+      },
+    );
 
     test('keeps a newer local edit that has not been pushed yet', () async {
       remote.put('accounts', accountRow('a'));
@@ -285,8 +314,14 @@ void main() {
 
     test('replaces an older local edit even if it is still queued', () async {
       await writer.saveAccount(account('a', name: 'Mine'));
-      remote.put('accounts',
-          accountRow('a', name: 'Theirs', edited: _t0.add(const Duration(hours: 1))));
+      remote.put(
+        'accounts',
+        accountRow(
+          'a',
+          name: 'Theirs',
+          edited: _t0.add(const Duration(hours: 1)),
+        ),
+      );
 
       await engine.pull();
 

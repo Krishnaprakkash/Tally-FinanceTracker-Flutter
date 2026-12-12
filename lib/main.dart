@@ -9,6 +9,7 @@ import 'core/theme.dart';
 import 'core/vault_time.dart';
 import 'data/sync/sync_providers.dart';
 import 'features/auth/app_lock.dart';
+import 'features/budgets/budget_notifications.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,6 +36,7 @@ class FinanceApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Keeps sync running for as long as the app is open.
     ref.listen(syncProvider, (_, _) {});
+    ref.listen(budgetAlertsProvider, (_, _) {});
     return MaterialApp.router(
       title: 'Finance Tracker',
       theme: buildTheme(Brightness.light),
@@ -50,10 +52,8 @@ class _MissingEnvApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: Text('Build with --dart-define-from-file=env.json'),
-          ),
-        ),
-      );
+    home: Scaffold(
+      body: Center(child: Text('Build with --dart-define-from-file=env.json')),
+    ),
+  );
 }

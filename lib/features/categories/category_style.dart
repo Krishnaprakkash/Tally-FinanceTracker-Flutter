@@ -45,8 +45,9 @@ const categoryColors = <String>[
 ];
 
 /// `#RRGGBB` to a colour.
-Color categoryColor(String hex) => Color(0xFF000000 |
-    (int.tryParse(hex.replaceFirst('#', ''), radix: 16) ?? 0x757575));
+Color categoryColor(String hex) => Color(
+  0xFF000000 | (int.tryParse(hex.replaceFirst('#', ''), radix: 16) ?? 0x757575),
+);
 
 class CategoryAvatar extends StatelessWidget {
   const CategoryAvatar({super.key, required this.icon, required this.color});
@@ -55,8 +56,8 @@ class CategoryAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CircleAvatar(
-        backgroundColor: categoryColor(color),
-        foregroundColor: Colors.white,
-        child: Icon(categoryIcon(icon), size: 20),
-      );
+    backgroundColor: categoryColor(color),
+    foregroundColor: Colors.white,
+    child: Icon(categoryIcon(icon), size: 20),
+  );
 }

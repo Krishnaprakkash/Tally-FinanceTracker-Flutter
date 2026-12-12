@@ -29,6 +29,16 @@ void main() {
     }
   });
 
+  test('parseSignedBalanceToPaise allows a leading minus', () {
+    expect(parseSignedBalanceToPaise('-1,234.5'), -123450);
+    expect(parseSignedBalanceToPaise('-0'), 0);
+    expect(parseSignedBalanceToPaise(''), 0);
+    expect(parseSignedBalanceToPaise('50'), 5000);
+    for (final bad in ['--5', '-', 'abc']) {
+      expect(parseSignedBalanceToPaise(bad), isNull, reason: bad);
+    }
+  });
+
   group('parseAmountToPaise', () {
     test('valid inputs', () {
       expect(parseAmountToPaise('1234'), 123400);

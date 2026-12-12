@@ -166,8 +166,8 @@ select throws_like(format('execute account(%L, ''bank'', 0, 100, ''x'')', :ma),
   '%accounts_credit_limit_cards_only%', 'credit limit on a bank account');
 select throws_like(format('execute account(%L, ''credit_card'', 0, 0, ''x'')', :ma),
   '%accounts_credit_limit_positive%', 'zero credit limit');
-select throws_like(format('execute account(%L, ''bank'', -1, null, ''x'')', :ma),
-  '%accounts_opening_balance_not_negative%', 'negative opening balance');
+select lives_ok(format('execute account(%L, ''bank'', -1, null, ''x'')', :ma),
+  'negative opening balance allowed');
 select throws_like(format('execute account(%L, ''bank'', 0, null, ''  '')', :ma),
   '%accounts_name_not_blank%', 'blank account name');
 select throws_like(format('execute account(%L, ''bank'', 0, null, ''x'')', :mb),

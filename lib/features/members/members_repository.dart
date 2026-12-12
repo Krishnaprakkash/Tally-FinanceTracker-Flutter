@@ -101,7 +101,10 @@ class MembersRepository {
   }
 
   Future<void> setRole(String memberId, MemberRole role) async {
-    await _call('set_member_role', {'p_member_id': memberId, 'p_role': role.name});
+    await _call('set_member_role', {
+      'p_member_id': memberId,
+      'p_role': role.name,
+    });
   }
 
   Future<void> removeMember(String memberId) async {
@@ -123,8 +126,9 @@ class MembersRepository {
       final m = e.message;
       if (m.contains('last_admin')) {
         throw const MemberActionFailure(
-            'There must be at least one active admin. Make someone else '
-            'admin first.');
+          'There must be at least one active admin. Make someone else '
+          'admin first.',
+        );
       }
       if (m.contains('not_admin')) {
         throw const MemberActionFailure('Only admins can do this.');
@@ -141,10 +145,13 @@ class MembersRepository {
 }
 
 final membersRepositoryProvider = Provider<MembersRepository>(
-    (ref) => MembersRepository(Supabase.instance.client));
+  (ref) => MembersRepository(Supabase.instance.client),
+);
 
 final membersProvider = FutureProvider.autoDispose<List<MemberRow>>(
-    (ref) => ref.watch(membersRepositoryProvider).fetchMembers());
+  (ref) => ref.watch(membersRepositoryProvider).fetchMembers(),
+);
 
 final pendingCodesProvider = FutureProvider.autoDispose<List<PendingCode>>(
-    (ref) => ref.watch(membersRepositoryProvider).fetchPendingCodes());
+  (ref) => ref.watch(membersRepositoryProvider).fetchPendingCodes(),
+);

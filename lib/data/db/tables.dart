@@ -17,7 +17,8 @@ class Vaults extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
   TextColumn get currency => text().withDefault(const Constant('INR'))();
-  TextColumn get timezone => text().withDefault(const Constant('Asia/Kolkata'))();
+  TextColumn get timezone =>
+      text().withDefault(const Constant('Asia/Kolkata'))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 
@@ -74,9 +75,15 @@ class Accounts extends Table {
   TextColumn get name => text()();
   TextColumn get type => text().map(accountTypeConverter)();
   IntColumn get openingBalanceMinor =>
-      integer().withDefault(const Constant(0)).check(openingBalanceMinor.isBiggerOrEqualValue(0))();
+      integer().withDefault(const Constant(0))();
   IntColumn get creditLimitMinor => integer().nullable()();
   BoolColumn get closed => boolean().withDefault(const Constant(false))();
+
+  /// Whether it counts towards its owner's balance on Home.
+  BoolColumn get inBalance => boolean().withDefault(const Constant(true))();
+
+  /// Whether it counts towards the joint savings total.
+  BoolColumn get inSavings => boolean().withDefault(const Constant(true))();
   DateTimeColumn get clientModifiedAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
@@ -113,7 +120,8 @@ class Transactions extends Table {
   TextColumn get accountId => text()();
   TextColumn get toAccountId => text().nullable()();
   TextColumn get type => text().map(transactionTypeConverter)();
-  IntColumn get amountMinor => integer().check(amountMinor.isBiggerThanValue(0))();
+  IntColumn get amountMinor =>
+      integer().check(amountMinor.isBiggerThanValue(0))();
   TextColumn get categoryId => text().nullable()();
   TextColumn get note => text().nullable()();
   TextColumn get occurredOn => text()();
@@ -141,6 +149,21 @@ class Budgets extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => {id};
+}
+
+// ---- Local only ----
+
+/// Budget alerts this device has already shown.
+@DataClassName('SentBudgetAlert')
+class BudgetAlerts extends Table {
+  TextColumn get categoryId => text()();
+
+  /// `yyyy-MM`.
+  TextColumn get month => text()();
+  IntColumn get threshold => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {categoryId, month, threshold};
 }
 
 // ---- Sync bookkeeping (local only) ----

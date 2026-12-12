@@ -31,14 +31,14 @@ class TxnFilter {
 
   /// [accountOwners] maps account id to owner member id.
   List<Txn> apply(List<Txn> all, Map<String, String> accountOwners) => [
-        for (final t in all)
-          if ((month == null || t.occurredOn.startsWith(month!)) &&
-              (memberId == null || accountOwners[t.accountId] == memberId) &&
-              (accountId == null ||
-                  t.accountId == accountId ||
-                  t.toAccountId == accountId) &&
-              (categoryId == null || t.categoryId == categoryId) &&
-              (type == null || t.type == type))
-            t,
-      ];
+    for (final t in all)
+      if ((month == null || t.occurredOn.startsWith(month!)) &&
+          (memberId == null || accountOwners[t.accountId] == memberId) &&
+          (accountId == null ||
+              t.accountId == accountId ||
+              t.toAccountId == accountId) &&
+          (categoryId == null || t.categoryId == categoryId) &&
+          (type == null || t.type == type))
+        t,
+  ];
 }

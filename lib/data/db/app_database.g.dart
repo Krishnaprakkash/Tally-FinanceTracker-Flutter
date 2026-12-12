@@ -1932,7 +1932,6 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     'opening_balance_minor',
     aliasedName,
     false,
-    check: () => ComparableExpr(openingBalanceMinor).isBiggerOrEqualValue(0),
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
@@ -1960,6 +1959,36 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
       'CHECK ("closed" IN (0, 1))',
     ),
     defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _inBalanceMeta = const VerificationMeta(
+    'inBalance',
+  );
+  @override
+  late final GeneratedColumn<bool> inBalance = GeneratedColumn<bool>(
+    'in_balance',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("in_balance" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _inSavingsMeta = const VerificationMeta(
+    'inSavings',
+  );
+  @override
+  late final GeneratedColumn<bool> inSavings = GeneratedColumn<bool>(
+    'in_savings',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("in_savings" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
   );
   static const VerificationMeta _clientModifiedAtMeta = const VerificationMeta(
     'clientModifiedAt',
@@ -2005,6 +2034,8 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     openingBalanceMinor,
     creditLimitMinor,
     closed,
+    inBalance,
+    inSavings,
     clientModifiedAt,
     updatedAt,
     deletedAt,
@@ -2077,6 +2108,18 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
         closed.isAcceptableOrUnknown(data['closed']!, _closedMeta),
       );
     }
+    if (data.containsKey('in_balance')) {
+      context.handle(
+        _inBalanceMeta,
+        inBalance.isAcceptableOrUnknown(data['in_balance']!, _inBalanceMeta),
+      );
+    }
+    if (data.containsKey('in_savings')) {
+      context.handle(
+        _inSavingsMeta,
+        inSavings.isAcceptableOrUnknown(data['in_savings']!, _inSavingsMeta),
+      );
+    }
     if (data.containsKey('client_modified_at')) {
       context.handle(
         _clientModifiedAtMeta,
@@ -2145,6 +2188,14 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
         DriftSqlType.bool,
         data['${effectivePrefix}closed'],
       )!,
+      inBalance: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}in_balance'],
+      )!,
+      inSavings: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}in_savings'],
+      )!,
       clientModifiedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}client_modified_at'],
@@ -2178,6 +2229,12 @@ class Account extends DataClass implements Insertable<Account> {
   final int openingBalanceMinor;
   final int? creditLimitMinor;
   final bool closed;
+
+  /// Whether it counts towards its owner's balance on Home.
+  final bool inBalance;
+
+  /// Whether it counts towards the joint savings total.
+  final bool inSavings;
   final DateTime clientModifiedAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -2190,6 +2247,8 @@ class Account extends DataClass implements Insertable<Account> {
     required this.openingBalanceMinor,
     this.creditLimitMinor,
     required this.closed,
+    required this.inBalance,
+    required this.inSavings,
     required this.clientModifiedAt,
     required this.updatedAt,
     this.deletedAt,
@@ -2209,6 +2268,8 @@ class Account extends DataClass implements Insertable<Account> {
       map['credit_limit_minor'] = Variable<int>(creditLimitMinor);
     }
     map['closed'] = Variable<bool>(closed);
+    map['in_balance'] = Variable<bool>(inBalance);
+    map['in_savings'] = Variable<bool>(inSavings);
     map['client_modified_at'] = Variable<DateTime>(clientModifiedAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -2229,6 +2290,8 @@ class Account extends DataClass implements Insertable<Account> {
           ? const Value.absent()
           : Value(creditLimitMinor),
       closed: Value(closed),
+      inBalance: Value(inBalance),
+      inSavings: Value(inSavings),
       clientModifiedAt: Value(clientModifiedAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -2253,6 +2316,8 @@ class Account extends DataClass implements Insertable<Account> {
       ),
       creditLimitMinor: serializer.fromJson<int?>(json['creditLimitMinor']),
       closed: serializer.fromJson<bool>(json['closed']),
+      inBalance: serializer.fromJson<bool>(json['inBalance']),
+      inSavings: serializer.fromJson<bool>(json['inSavings']),
       clientModifiedAt: serializer.fromJson<DateTime>(json['clientModifiedAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -2270,6 +2335,8 @@ class Account extends DataClass implements Insertable<Account> {
       'openingBalanceMinor': serializer.toJson<int>(openingBalanceMinor),
       'creditLimitMinor': serializer.toJson<int?>(creditLimitMinor),
       'closed': serializer.toJson<bool>(closed),
+      'inBalance': serializer.toJson<bool>(inBalance),
+      'inSavings': serializer.toJson<bool>(inSavings),
       'clientModifiedAt': serializer.toJson<DateTime>(clientModifiedAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -2285,6 +2352,8 @@ class Account extends DataClass implements Insertable<Account> {
     int? openingBalanceMinor,
     Value<int?> creditLimitMinor = const Value.absent(),
     bool? closed,
+    bool? inBalance,
+    bool? inSavings,
     DateTime? clientModifiedAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
@@ -2299,6 +2368,8 @@ class Account extends DataClass implements Insertable<Account> {
         ? creditLimitMinor.value
         : this.creditLimitMinor,
     closed: closed ?? this.closed,
+    inBalance: inBalance ?? this.inBalance,
+    inSavings: inSavings ?? this.inSavings,
     clientModifiedAt: clientModifiedAt ?? this.clientModifiedAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -2319,6 +2390,8 @@ class Account extends DataClass implements Insertable<Account> {
           ? data.creditLimitMinor.value
           : this.creditLimitMinor,
       closed: data.closed.present ? data.closed.value : this.closed,
+      inBalance: data.inBalance.present ? data.inBalance.value : this.inBalance,
+      inSavings: data.inSavings.present ? data.inSavings.value : this.inSavings,
       clientModifiedAt: data.clientModifiedAt.present
           ? data.clientModifiedAt.value
           : this.clientModifiedAt,
@@ -2338,6 +2411,8 @@ class Account extends DataClass implements Insertable<Account> {
           ..write('openingBalanceMinor: $openingBalanceMinor, ')
           ..write('creditLimitMinor: $creditLimitMinor, ')
           ..write('closed: $closed, ')
+          ..write('inBalance: $inBalance, ')
+          ..write('inSavings: $inSavings, ')
           ..write('clientModifiedAt: $clientModifiedAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt')
@@ -2355,6 +2430,8 @@ class Account extends DataClass implements Insertable<Account> {
     openingBalanceMinor,
     creditLimitMinor,
     closed,
+    inBalance,
+    inSavings,
     clientModifiedAt,
     updatedAt,
     deletedAt,
@@ -2371,6 +2448,8 @@ class Account extends DataClass implements Insertable<Account> {
           other.openingBalanceMinor == this.openingBalanceMinor &&
           other.creditLimitMinor == this.creditLimitMinor &&
           other.closed == this.closed &&
+          other.inBalance == this.inBalance &&
+          other.inSavings == this.inSavings &&
           other.clientModifiedAt == this.clientModifiedAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt);
@@ -2385,6 +2464,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
   final Value<int> openingBalanceMinor;
   final Value<int?> creditLimitMinor;
   final Value<bool> closed;
+  final Value<bool> inBalance;
+  final Value<bool> inSavings;
   final Value<DateTime> clientModifiedAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -2398,6 +2479,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     this.openingBalanceMinor = const Value.absent(),
     this.creditLimitMinor = const Value.absent(),
     this.closed = const Value.absent(),
+    this.inBalance = const Value.absent(),
+    this.inSavings = const Value.absent(),
     this.clientModifiedAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -2412,6 +2495,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     this.openingBalanceMinor = const Value.absent(),
     this.creditLimitMinor = const Value.absent(),
     this.closed = const Value.absent(),
+    this.inBalance = const Value.absent(),
+    this.inSavings = const Value.absent(),
     required DateTime clientModifiedAt,
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
@@ -2432,6 +2517,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     Expression<int>? openingBalanceMinor,
     Expression<int>? creditLimitMinor,
     Expression<bool>? closed,
+    Expression<bool>? inBalance,
+    Expression<bool>? inSavings,
     Expression<DateTime>? clientModifiedAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -2447,6 +2534,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
         'opening_balance_minor': openingBalanceMinor,
       if (creditLimitMinor != null) 'credit_limit_minor': creditLimitMinor,
       if (closed != null) 'closed': closed,
+      if (inBalance != null) 'in_balance': inBalance,
+      if (inSavings != null) 'in_savings': inSavings,
       if (clientModifiedAt != null) 'client_modified_at': clientModifiedAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -2463,6 +2552,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     Value<int>? openingBalanceMinor,
     Value<int?>? creditLimitMinor,
     Value<bool>? closed,
+    Value<bool>? inBalance,
+    Value<bool>? inSavings,
     Value<DateTime>? clientModifiedAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
@@ -2477,6 +2568,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
       openingBalanceMinor: openingBalanceMinor ?? this.openingBalanceMinor,
       creditLimitMinor: creditLimitMinor ?? this.creditLimitMinor,
       closed: closed ?? this.closed,
+      inBalance: inBalance ?? this.inBalance,
+      inSavings: inSavings ?? this.inSavings,
       clientModifiedAt: clientModifiedAt ?? this.clientModifiedAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -2513,6 +2606,12 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     if (closed.present) {
       map['closed'] = Variable<bool>(closed.value);
     }
+    if (inBalance.present) {
+      map['in_balance'] = Variable<bool>(inBalance.value);
+    }
+    if (inSavings.present) {
+      map['in_savings'] = Variable<bool>(inSavings.value);
+    }
     if (clientModifiedAt.present) {
       map['client_modified_at'] = Variable<DateTime>(clientModifiedAt.value);
     }
@@ -2539,6 +2638,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
           ..write('openingBalanceMinor: $openingBalanceMinor, ')
           ..write('creditLimitMinor: $creditLimitMinor, ')
           ..write('closed: $closed, ')
+          ..write('inBalance: $inBalance, ')
+          ..write('inSavings: $inSavings, ')
           ..write('clientModifiedAt: $clientModifiedAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -4521,6 +4622,277 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
   }
 }
 
+class $BudgetAlertsTable extends BudgetAlerts
+    with TableInfo<$BudgetAlertsTable, SentBudgetAlert> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BudgetAlertsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _monthMeta = const VerificationMeta('month');
+  @override
+  late final GeneratedColumn<String> month = GeneratedColumn<String>(
+    'month',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _thresholdMeta = const VerificationMeta(
+    'threshold',
+  );
+  @override
+  late final GeneratedColumn<int> threshold = GeneratedColumn<int>(
+    'threshold',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [categoryId, month, threshold];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'budget_alerts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SentBudgetAlert> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryIdMeta);
+    }
+    if (data.containsKey('month')) {
+      context.handle(
+        _monthMeta,
+        month.isAcceptableOrUnknown(data['month']!, _monthMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_monthMeta);
+    }
+    if (data.containsKey('threshold')) {
+      context.handle(
+        _thresholdMeta,
+        threshold.isAcceptableOrUnknown(data['threshold']!, _thresholdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_thresholdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {categoryId, month, threshold};
+  @override
+  SentBudgetAlert map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SentBudgetAlert(
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      )!,
+      month: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}month'],
+      )!,
+      threshold: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}threshold'],
+      )!,
+    );
+  }
+
+  @override
+  $BudgetAlertsTable createAlias(String alias) {
+    return $BudgetAlertsTable(attachedDatabase, alias);
+  }
+}
+
+class SentBudgetAlert extends DataClass implements Insertable<SentBudgetAlert> {
+  final String categoryId;
+
+  /// `yyyy-MM`.
+  final String month;
+  final int threshold;
+  const SentBudgetAlert({
+    required this.categoryId,
+    required this.month,
+    required this.threshold,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['category_id'] = Variable<String>(categoryId);
+    map['month'] = Variable<String>(month);
+    map['threshold'] = Variable<int>(threshold);
+    return map;
+  }
+
+  BudgetAlertsCompanion toCompanion(bool nullToAbsent) {
+    return BudgetAlertsCompanion(
+      categoryId: Value(categoryId),
+      month: Value(month),
+      threshold: Value(threshold),
+    );
+  }
+
+  factory SentBudgetAlert.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SentBudgetAlert(
+      categoryId: serializer.fromJson<String>(json['categoryId']),
+      month: serializer.fromJson<String>(json['month']),
+      threshold: serializer.fromJson<int>(json['threshold']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'categoryId': serializer.toJson<String>(categoryId),
+      'month': serializer.toJson<String>(month),
+      'threshold': serializer.toJson<int>(threshold),
+    };
+  }
+
+  SentBudgetAlert copyWith({
+    String? categoryId,
+    String? month,
+    int? threshold,
+  }) => SentBudgetAlert(
+    categoryId: categoryId ?? this.categoryId,
+    month: month ?? this.month,
+    threshold: threshold ?? this.threshold,
+  );
+  SentBudgetAlert copyWithCompanion(BudgetAlertsCompanion data) {
+    return SentBudgetAlert(
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      month: data.month.present ? data.month.value : this.month,
+      threshold: data.threshold.present ? data.threshold.value : this.threshold,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SentBudgetAlert(')
+          ..write('categoryId: $categoryId, ')
+          ..write('month: $month, ')
+          ..write('threshold: $threshold')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(categoryId, month, threshold);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SentBudgetAlert &&
+          other.categoryId == this.categoryId &&
+          other.month == this.month &&
+          other.threshold == this.threshold);
+}
+
+class BudgetAlertsCompanion extends UpdateCompanion<SentBudgetAlert> {
+  final Value<String> categoryId;
+  final Value<String> month;
+  final Value<int> threshold;
+  final Value<int> rowid;
+  const BudgetAlertsCompanion({
+    this.categoryId = const Value.absent(),
+    this.month = const Value.absent(),
+    this.threshold = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BudgetAlertsCompanion.insert({
+    required String categoryId,
+    required String month,
+    required int threshold,
+    this.rowid = const Value.absent(),
+  }) : categoryId = Value(categoryId),
+       month = Value(month),
+       threshold = Value(threshold);
+  static Insertable<SentBudgetAlert> custom({
+    Expression<String>? categoryId,
+    Expression<String>? month,
+    Expression<int>? threshold,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (categoryId != null) 'category_id': categoryId,
+      if (month != null) 'month': month,
+      if (threshold != null) 'threshold': threshold,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BudgetAlertsCompanion copyWith({
+    Value<String>? categoryId,
+    Value<String>? month,
+    Value<int>? threshold,
+    Value<int>? rowid,
+  }) {
+    return BudgetAlertsCompanion(
+      categoryId: categoryId ?? this.categoryId,
+      month: month ?? this.month,
+      threshold: threshold ?? this.threshold,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (month.present) {
+      map['month'] = Variable<String>(month.value);
+    }
+    if (threshold.present) {
+      map['threshold'] = Variable<int>(threshold.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BudgetAlertsCompanion(')
+          ..write('categoryId: $categoryId, ')
+          ..write('month: $month, ')
+          ..write('threshold: $threshold, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxEntry> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -5316,6 +5688,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CategoriesTable categories = $CategoriesTable(this);
   late final $TransactionsTable transactions = $TransactionsTable(this);
   late final $BudgetsTable budgets = $BudgetsTable(this);
+  late final $BudgetAlertsTable budgetAlerts = $BudgetAlertsTable(this);
   late final $OutboxTable outbox = $OutboxTable(this);
   late final $SyncStateTable syncState = $SyncStateTable(this);
   late final Index transactionsAccountIdx = Index(
@@ -5346,6 +5719,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     categories,
     transactions,
     budgets,
+    budgetAlerts,
     outbox,
     syncState,
     transactionsAccountIdx,
@@ -6297,6 +6671,8 @@ typedef $$AccountsTableCreateCompanionBuilder = AccountsCompanion Function({
   Value<int> openingBalanceMinor,
   Value<int?> creditLimitMinor,
   Value<bool> closed,
+  Value<bool> inBalance,
+  Value<bool> inSavings,
   required DateTime clientModifiedAt,
   required DateTime updatedAt,
   Value<DateTime?> deletedAt,
@@ -6311,6 +6687,8 @@ typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
   Value<int> openingBalanceMinor,
   Value<int?> creditLimitMinor,
   Value<bool> closed,
+  Value<bool> inBalance,
+  Value<bool> inSavings,
   Value<DateTime> clientModifiedAt,
   Value<DateTime> updatedAt,
   Value<DateTime?> deletedAt,
@@ -6364,6 +6742,16 @@ class $$AccountsTableFilterComposer
 
   ColumnFilters<bool> get closed => $composableBuilder(
     column: $table.closed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get inBalance => $composableBuilder(
+    column: $table.inBalance,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get inSavings => $composableBuilder(
+    column: $table.inSavings,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6432,6 +6820,16 @@ class $$AccountsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get inBalance => $composableBuilder(
+    column: $table.inBalance,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get inSavings => $composableBuilder(
+    column: $table.inSavings,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get clientModifiedAt => $composableBuilder(
     column: $table.clientModifiedAt,
     builder: (column) => ColumnOrderings(column),
@@ -6487,6 +6885,12 @@ class $$AccountsTableAnnotationComposer
   GeneratedColumn<bool> get closed =>
       $composableBuilder(column: $table.closed, builder: (column) => column);
 
+  GeneratedColumn<bool> get inBalance =>
+      $composableBuilder(column: $table.inBalance, builder: (column) => column);
+
+  GeneratedColumn<bool> get inSavings =>
+      $composableBuilder(column: $table.inSavings, builder: (column) => column);
+
   GeneratedColumn<DateTime> get clientModifiedAt => $composableBuilder(
     column: $table.clientModifiedAt,
     builder: (column) => column,
@@ -6535,6 +6939,8 @@ class $$AccountsTableTableManager
                 Value<int> openingBalanceMinor = const Value.absent(),
                 Value<int?> creditLimitMinor = const Value.absent(),
                 Value<bool> closed = const Value.absent(),
+                Value<bool> inBalance = const Value.absent(),
+                Value<bool> inSavings = const Value.absent(),
                 Value<DateTime> clientModifiedAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -6548,6 +6954,8 @@ class $$AccountsTableTableManager
                 openingBalanceMinor: openingBalanceMinor,
                 creditLimitMinor: creditLimitMinor,
                 closed: closed,
+                inBalance: inBalance,
+                inSavings: inSavings,
                 clientModifiedAt: clientModifiedAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -6563,6 +6971,8 @@ class $$AccountsTableTableManager
                 Value<int> openingBalanceMinor = const Value.absent(),
                 Value<int?> creditLimitMinor = const Value.absent(),
                 Value<bool> closed = const Value.absent(),
+                Value<bool> inBalance = const Value.absent(),
+                Value<bool> inSavings = const Value.absent(),
                 required DateTime clientModifiedAt,
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -6576,6 +6986,8 @@ class $$AccountsTableTableManager
                 openingBalanceMinor: openingBalanceMinor,
                 creditLimitMinor: creditLimitMinor,
                 closed: closed,
+                inBalance: inBalance,
+                inSavings: inSavings,
                 clientModifiedAt: clientModifiedAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -7564,6 +7976,179 @@ typedef $$BudgetsTableProcessedTableManager =
       Budget,
       PrefetchHooks Function()
     >;
+typedef $$BudgetAlertsTableCreateCompanionBuilder =
+    BudgetAlertsCompanion Function({
+      required String categoryId,
+      required String month,
+      required int threshold,
+      Value<int> rowid,
+    });
+typedef $$BudgetAlertsTableUpdateCompanionBuilder =
+    BudgetAlertsCompanion Function({
+      Value<String> categoryId,
+      Value<String> month,
+      Value<int> threshold,
+      Value<int> rowid,
+    });
+
+class $$BudgetAlertsTableFilterComposer
+    extends Composer<_$AppDatabase, $BudgetAlertsTable> {
+  $$BudgetAlertsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get month => $composableBuilder(
+    column: $table.month,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get threshold => $composableBuilder(
+    column: $table.threshold,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BudgetAlertsTableOrderingComposer
+    extends Composer<_$AppDatabase, $BudgetAlertsTable> {
+  $$BudgetAlertsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get month => $composableBuilder(
+    column: $table.month,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get threshold => $composableBuilder(
+    column: $table.threshold,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BudgetAlertsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BudgetAlertsTable> {
+  $$BudgetAlertsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get month =>
+      $composableBuilder(column: $table.month, builder: (column) => column);
+
+  GeneratedColumn<int> get threshold =>
+      $composableBuilder(column: $table.threshold, builder: (column) => column);
+}
+
+class $$BudgetAlertsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BudgetAlertsTable,
+          SentBudgetAlert,
+          $$BudgetAlertsTableFilterComposer,
+          $$BudgetAlertsTableOrderingComposer,
+          $$BudgetAlertsTableAnnotationComposer,
+          $$BudgetAlertsTableCreateCompanionBuilder,
+          $$BudgetAlertsTableUpdateCompanionBuilder,
+          (
+            SentBudgetAlert,
+            BaseReferences<_$AppDatabase, $BudgetAlertsTable, SentBudgetAlert>,
+          ),
+          SentBudgetAlert,
+          PrefetchHooks Function()
+        > {
+  $$BudgetAlertsTableTableManager(_$AppDatabase db, $BudgetAlertsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BudgetAlertsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BudgetAlertsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BudgetAlertsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> categoryId = const Value.absent(),
+                Value<String> month = const Value.absent(),
+                Value<int> threshold = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BudgetAlertsCompanion(
+                categoryId: categoryId,
+                month: month,
+                threshold: threshold,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String categoryId,
+                required String month,
+                required int threshold,
+                Value<int> rowid = const Value.absent(),
+              }) => BudgetAlertsCompanion.insert(
+                categoryId: categoryId,
+                month: month,
+                threshold: threshold,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BudgetAlertsTable, SentBudgetAlert>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $BudgetAlertsTable,
+                    SentBudgetAlert
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BudgetAlertsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BudgetAlertsTable,
+      SentBudgetAlert,
+      $$BudgetAlertsTableFilterComposer,
+      $$BudgetAlertsTableOrderingComposer,
+      $$BudgetAlertsTableAnnotationComposer,
+      $$BudgetAlertsTableCreateCompanionBuilder,
+      $$BudgetAlertsTableUpdateCompanionBuilder,
+      (
+        SentBudgetAlert,
+        BaseReferences<_$AppDatabase, $BudgetAlertsTable, SentBudgetAlert>,
+      ),
+      SentBudgetAlert,
+      PrefetchHooks Function()
+    >;
 typedef $$OutboxTableCreateCompanionBuilder = OutboxCompanion Function({
   Value<int> id,
   required String targetTable,
@@ -8009,6 +8594,8 @@ class $AppDatabaseManager {
       $$TransactionsTableTableManager(_db, _db.transactions);
   $$BudgetsTableTableManager get budgets =>
       $$BudgetsTableTableManager(_db, _db.budgets);
+  $$BudgetAlertsTableTableManager get budgetAlerts =>
+      $$BudgetAlertsTableTableManager(_db, _db.budgetAlerts);
   $$OutboxTableTableManager get outbox =>
       $$OutboxTableTableManager(_db, _db.outbox);
   $$SyncStateTableTableManager get syncState =>

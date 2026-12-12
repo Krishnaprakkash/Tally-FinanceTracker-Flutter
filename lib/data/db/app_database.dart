@@ -23,6 +23,7 @@ typedef AccountBalance = ({Account account, int balanceMinor});
     Categories,
     Transactions,
     Budgets,
+    BudgetAlerts,
     Outbox,
     SyncState,
   ],
@@ -32,35 +33,41 @@ class AppDatabase extends _$AppDatabase {
 
   /// The on-disk database in the app's documents folder.
   factory AppDatabase.open() => AppDatabase(
-        LazyDatabase(() async {
-          final dir = await getApplicationDocumentsDirectory();
-          return NativeDatabase.createInBackground(
-            File(p.join(dir.path, 'finance.sqlite')),
-          );
-        }),
+    LazyDatabase(() async {
+      final dir = await getApplicationDocumentsDirectory();
+      return NativeDatabase.createInBackground(
+        File(p.join(dir.path, 'finance.sqlite')),
       );
+    }),
+  );
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 4;
 
-  /// Upgrade steps, keyed by the version they upgrade *from*. Add
-  /// `1: (m) async { ... }` when schemaVersion becomes 2. Until go-live the
-  /// schema may simply be rewritten instead.
-  static final Map<int, Future<void> Function(Migrator m)> _steps = {};
+  /// Upgrade steps, keyed by the version they upgrade *from*.
+  late final Map<int, Future<void> Function(Migrator m)> _steps = {
+    1: (m) => m.createTable(budgetAlerts),
+    2: (m) async {
+      await m.addColumn(accounts, accounts.inBalance);
+      await m.addColumn(accounts, accounts.inSavings);
+    },
+    // The opening balance may now be negative: rebuild without the CHECK.
+    3: (m) => m.alterTable(TableMigration(accounts)),
+  };
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) => m.createAll(),
-        onUpgrade: (m, from, to) async {
-          for (var v = from; v < to; v++) {
-            final step = _steps[v];
-            if (step == null) {
-              throw StateError('No migration from schema version $v');
-            }
-            await step(m);
-          }
-        },
-      );
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      for (var v = from; v < to; v++) {
+        final step = _steps[v];
+        if (step == null) {
+          throw StateError('No migration from schema version $v');
+        }
+        await step(m);
+      }
+    },
+  );
 
   // ---- Reads: live rows only ----
 
@@ -70,13 +77,14 @@ class AppDatabase extends _$AppDatabase {
   Stream<List<Category>> watchCategories() =>
       (select(categories)..where((c) => c.deletedAt.isNull())).watch();
 
-  Stream<List<Txn>> watchTransactions() => (select(transactions)
-        ..where((t) => t.deletedAt.isNull())
-        ..orderBy([
-          (t) => OrderingTerm.desc(t.occurredOn),
-          (t) => OrderingTerm.desc(t.clientModifiedAt),
-        ]))
-      .watch();
+  Stream<List<Txn>> watchTransactions() =>
+      (select(transactions)
+            ..where((t) => t.deletedAt.isNull())
+            ..orderBy([
+              (t) => OrderingTerm.desc(t.occurredOn),
+              (t) => OrderingTerm.desc(t.clientModifiedAt),
+            ]))
+          .watch();
 
   Stream<List<Budget>> watchBudgets() =>
       (select(budgets)..where((b) => b.deletedAt.isNull())).watch();
@@ -125,8 +133,8 @@ class AppDatabase extends _$AppDatabase {
   //   transfer: -amt on the source (account_id), +amt on the target.
   // A credit card is a liability, so the same effect is subtracted from what
   // was owed. Investment accounts are plain assets (contributions only).
-  static const _balanceSql = '''
-    SELECT a.*,
+  static const _balanceExpr =
+      '''
       a.opening_balance_minor
       + (CASE WHEN a.type = 'credit_card' THEN -1 ELSE 1 END)
       * COALESCE((
@@ -143,22 +151,25 @@ class AppDatabase extends _$AppDatabase {
           FROM transactions t
           WHERE t.deleted_at IS NULL
             AND (t.account_id = a.id OR t.to_account_id = a.id)
-        ), 0) AS balance_minor
+        ), 0)''';
+
+  static final _balanceSql =
+      '''
+    SELECT a.*, $_balanceExpr AS balance_minor
     FROM accounts a
     WHERE a.deleted_at IS NULL
     ORDER BY a.name COLLATE NOCASE
   ''';
 
   /// Live accounts with computed balances, updating as transactions change.
-  Stream<List<AccountBalance>> watchAccountBalances() => customSelect(
-        _balanceSql,
-        readsFrom: {accounts, transactions},
-      ).map((row) {
+  Stream<List<AccountBalance>> watchAccountBalances() =>
+      customSelect(_balanceSql, readsFrom: {accounts, transactions}).map((row) {
         return (
           account: accounts.map(row.data),
           balanceMinor: row.read<int>('balance_minor'),
         );
       }).watch();
 
-  Future<List<AccountBalance>> accountBalances() => watchAccountBalances().first;
+  Future<List<AccountBalance>> accountBalances() =>
+      watchAccountBalances().first;
 }

@@ -6,6 +6,7 @@ import '../../data/db/app_database.dart';
 import '../../data/db/enums.dart';
 import '../../data/providers.dart';
 import '../categories/category_style.dart';
+import '../common/tap_card.dart';
 import 'rule_form.dart';
 import 'schedule.dart';
 
@@ -20,14 +21,16 @@ class RulesScreen extends ConsumerWidget {
         c.id: c,
     };
     final accounts = {
-      for (final b in ref.watch(accountBalancesProvider).value ??
-          const <AccountBalance>[])
+      for (final b
+          in ref.watch(accountBalancesProvider).value ??
+              const <AccountBalance>[])
         b.account.id: b.account.name,
     };
     final theme = Theme.of(context);
 
-    void edit([RecurringRule? rule]) => Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => RuleFormScreen(rule: rule)));
+    void edit([RecurringRule? rule]) => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => RuleFormScreen(rule: rule)));
 
     Widget tile(RecurringRule r) {
       final isTransfer = r.type == TransactionType.transfer;
@@ -37,32 +40,36 @@ class RulesScreen extends ConsumerWidget {
       final status = r.active
           ? 'Next ${formatRuleDate(r.nextRunOn)}'
           : end != null && r.nextRunOn.compareTo(end) > 0
-              ? 'Ended'
-              : 'Paused';
-      return ListTile(
-        leading: isTransfer
-            ? const CircleAvatar(child: Icon(Icons.swap_horiz))
-            : CategoryAvatar(
-                icon: category?.icon ?? 'category',
-                color: category?.color ?? '#757575',
-              ),
-        title: Text(
-          note.isNotEmpty
-              ? note
-              : isTransfer
-                  ? 'Transfer'
-                  : category?.name ?? '',
-          overflow: TextOverflow.ellipsis,
+          ? 'Ended'
+          : 'Paused';
+      return TapCard(
+        child: ListTile(
+          leading: isTransfer
+              ? const CircleAvatar(child: Icon(Icons.swap_horiz))
+              : CategoryAvatar(
+                  icon: category?.icon ?? 'category',
+                  color: category?.color ?? '#757575',
+                ),
+          title: Text(
+            note.isNotEmpty
+                ? note
+                : isTransfer
+                ? 'Transfer'
+                : category?.name ?? '',
+            overflow: TextOverflow.ellipsis,
+          ),
+          subtitle: Text(
+            '${describeSchedule(r.freq, r.intervalN, r.dayOfMonth, r.startOn)}\n'
+            '$status · ${accounts[r.accountId] ?? ''}'
+            '${isTransfer ? ' → ${accounts[r.toAccountId] ?? ''}' : ''}',
+          ),
+          isThreeLine: true,
+          trailing: Text(
+            formatPaise(r.amountMinor),
+            style: theme.textTheme.titleMedium,
+          ),
+          onTap: () => edit(r),
         ),
-        subtitle: Text(
-          '${describeSchedule(r.freq, r.intervalN, r.dayOfMonth, r.startOn)}\n'
-          '$status · ${accounts[r.accountId] ?? ''}'
-          '${isTransfer ? ' → ${accounts[r.toAccountId] ?? ''}' : ''}',
-        ),
-        isThreeLine: true,
-        trailing: Text(formatPaise(r.amountMinor),
-            style: theme.textTheme.titleMedium),
-        onTap: () => edit(r),
       );
     }
 
@@ -100,8 +107,10 @@ class RulesScreen extends ConsumerWidget {
               if (inactive.isNotEmpty) ...[
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                  child: Text('Paused or ended',
-                      style: theme.textTheme.titleSmall),
+                  child: Text(
+                    'Paused or ended',
+                    style: theme.textTheme.titleSmall,
+                  ),
                 ),
                 for (final r in inactive) tile(r),
               ],

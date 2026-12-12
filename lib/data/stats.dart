@@ -14,14 +14,14 @@ import 'db/app_database.dart';
 
 /// The [count] months up to and including [today]'s, oldest first.
 List<String> monthsEnding(CalendarDate today, int count) => [
-      for (var back = count - 1; back >= 0; back--)
-        // DateTime rolls a month below 1 into the previous year.
-        CalendarDate(
-          DateTime.utc(today.year, today.month - back).year,
-          DateTime.utc(today.year, today.month - back).month,
-          1,
-        ).toString().substring(0, 7),
-    ];
+  for (var back = count - 1; back >= 0; back--)
+    // DateTime rolls a month below 1 into the previous year.
+    CalendarDate(
+      DateTime.utc(today.year, today.month - back).year,
+      DateTime.utc(today.year, today.month - back).month,
+      1,
+    ).toString().substring(0, 7),
+];
 
 typedef MonthTotals = ({String month, int incomeMinor, int spendingMinor});
 typedef CategorySpending = ({String categoryId, int spendingMinor});
@@ -123,9 +123,8 @@ extension StatsQueries on AppDatabase {
     String? memberId,
     String? accountId, {
     String where = "t.type <> 'transfer'",
-  }) =>
-      customSelect(
-        '''
+  }) => customSelect(
+    '''
         $select
         FROM transactions t
         LEFT JOIN accounts a ON a.id = t.account_id
@@ -136,12 +135,12 @@ extension StatsQueries on AppDatabase {
           AND (?4 IS NULL OR t.account_id = ?4)
         $tail
         ''',
-        variables: [
-          Variable<String>(months.first),
-          Variable<String>(months.last),
-          Variable<String>(memberId),
-          Variable<String>(accountId),
-        ],
-        readsFrom: {transactions, accounts},
-      );
+    variables: [
+      Variable<String>(months.first),
+      Variable<String>(months.last),
+      Variable<String>(memberId),
+      Variable<String>(accountId),
+    ],
+    readsFrom: {transactions, accounts},
+  );
 }

@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,8 +13,10 @@ class LockState {
   final bool enabled;
   final bool locked;
 
-  LockState copyWith({bool? enabled, bool? locked}) =>
-      LockState(enabled: enabled ?? this.enabled, locked: locked ?? this.locked);
+  LockState copyWith({bool? enabled, bool? locked}) => LockState(
+    enabled: enabled ?? this.enabled,
+    locked: locked ?? this.locked,
+  );
 }
 
 /// Local-only app lock. On by default, per device, never synced.
@@ -33,7 +34,9 @@ class AppLockNotifier extends Notifier<LockState> {
     final raw = await secureStorage.read(key: _enabledKey);
     final enabled = raw != 'false';
     state = state.copyWith(
-        enabled: enabled, locked: enabled ? state.locked : false);
+      enabled: enabled,
+      locked: enabled ? state.locked : false,
+    );
   }
 
   void onPaused() => _pausedAt = DateTime.now();
@@ -47,25 +50,43 @@ class AppLockNotifier extends Notifier<LockState> {
     }
   }
 
-  /// Returns true when unlocked.
-  Future<bool> unlock() async {
+  /// Unlocks if the phone's owner passes the check. Returns why it could not
+  /// ask, or null when there is nothing to explain.
+  Future<String?> unlock() async {
     if (!state.enabled) {
       state = state.copyWith(locked: false);
-      return true;
+      return null;
     }
     try {
       // No screen lock set on the phone: nothing to check against.
       if (!await _auth.isDeviceSupported()) {
         state = state.copyWith(locked: false);
-        return true;
+        return null;
       }
       final ok = await _auth.authenticate(
         localizedReason: 'Unlock Finance Tracker',
       );
       if (ok) state = state.copyWith(locked: false);
-      return ok;
-    } on PlatformException {
-      return false;
+      return null;
+    } on LocalAuthException catch (e) {
+      switch (e.code) {
+        // The screen lock was removed from the phone.
+        case LocalAuthExceptionCode.noCredentialsSet:
+          state = state.copyWith(locked: false);
+          return null;
+        // Backed out of the prompt, or one is already showing.
+        case LocalAuthExceptionCode.userCanceled ||
+            LocalAuthExceptionCode.systemCanceled ||
+            LocalAuthExceptionCode.timeout ||
+            LocalAuthExceptionCode.authInProgress:
+          return null;
+        case LocalAuthExceptionCode.temporaryLockout ||
+            LocalAuthExceptionCode.biometricLockout:
+          return 'Too many tries. Wait a moment, or lock and unlock your '
+              'phone, then try again.';
+        default:
+          return "Couldn't check your fingerprint or PIN. Try again.";
+      }
     }
   }
 
@@ -75,8 +96,9 @@ class AppLockNotifier extends Notifier<LockState> {
   }
 }
 
-final appLockProvider =
-    NotifierProvider<AppLockNotifier, LockState>(AppLockNotifier.new);
+final appLockProvider = NotifierProvider<AppLockNotifier, LockState>(
+  AppLockNotifier.new,
+);
 
 /// Wraps the app: covers it with the lock screen while locked, but only for a
 /// device that is set up.
@@ -130,12 +152,20 @@ class _LockScreen extends ConsumerStatefulWidget {
 }
 
 class _LockScreenState extends ConsumerState<_LockScreen> {
+  String? _error;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(appLockProvider.notifier).unlock();
+      if (mounted) _unlock();
     });
+  }
+
+  Future<void> _unlock() async {
+    setState(() => _error = null);
+    final error = await ref.read(appLockProvider.notifier).unlock();
+    if (mounted) setState(() => _error = error);
   }
 
   @override
@@ -149,11 +179,17 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
             const Icon(Icons.lock_outline, size: 64),
             const SizedBox(height: 16),
             const Text('Finance Tracker is locked'),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(32, 12, 32, 0),
+                child: Text(
+                  _error!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
             const SizedBox(height: 24),
-            FilledButton(
-              onPressed: () => ref.read(appLockProvider.notifier).unlock(),
-              child: const Text('Unlock'),
-            ),
+            FilledButton(onPressed: _unlock, child: const Text('Unlock')),
           ],
         ),
       ),

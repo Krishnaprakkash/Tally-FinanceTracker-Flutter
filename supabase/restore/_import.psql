@@ -1,0 +1,61 @@
+-- Inserts every row of a backup file. Expects the psql variable `backup` to hold
+-- the JSON, and an open transaction. Included by restore.sql and by
+-- tests/08_restore.test.sql.
+--
+-- Parents come first. Columns are listed because category_kind is generated and
+-- cannot be inserted: a new column must be added here too. updated_at is set to
+-- now() by trigger, so phones pull every restored row again.
+
+insert into public.vaults (id, name, currency, timezone, created_at, updated_at)
+select id, name, currency, timezone, created_at, updated_at
+from jsonb_populate_recordset(null::public.vaults, (:'backup')::jsonb -> 'vaults');
+
+insert into public.members (
+  id, vault_id, auth_uid, display_name, role, active, created_at, updated_at)
+select id, vault_id, auth_uid, display_name, role, active, created_at, updated_at
+from jsonb_populate_recordset(null::public.members, (:'backup')::jsonb -> 'members');
+
+insert into public.accounts (
+  id, vault_id, owner_member_id, name, type, opening_balance_minor,
+  credit_limit_minor, closed, in_balance, in_savings, client_modified_at,
+  updated_at, deleted_at)
+select id, vault_id, owner_member_id, name, type, opening_balance_minor,
+  credit_limit_minor, closed,
+  -- Backups taken before these columns existed don't have them.
+  coalesce(in_balance, true), coalesce(in_savings, true),
+  client_modified_at, updated_at, deleted_at
+from jsonb_populate_recordset(null::public.accounts, (:'backup')::jsonb -> 'accounts');
+
+insert into public.categories (
+  id, vault_id, name, kind, icon, color, closed, client_modified_at, updated_at,
+  deleted_at)
+select id, vault_id, name, kind, icon, color, closed, client_modified_at, updated_at,
+  deleted_at
+from jsonb_populate_recordset(null::public.categories, (:'backup')::jsonb -> 'categories');
+
+insert into public.recurring_rules (
+  id, vault_id, type, amount_minor, account_id, to_account_id, category_id, note,
+  created_by, freq, interval_n, day_of_month, start_on, end_on, next_run_on, active,
+  updated_at, deleted_at)
+select id, vault_id, type, amount_minor, account_id, to_account_id, category_id, note,
+  created_by, freq, interval_n, day_of_month, start_on, end_on, next_run_on, active,
+  updated_at, deleted_at
+from jsonb_populate_recordset(
+  null::public.recurring_rules, (:'backup')::jsonb -> 'recurring_rules');
+
+insert into public.transactions (
+  id, vault_id, account_id, to_account_id, type, amount_minor, category_id, note,
+  occurred_on, created_by, recurring_rule_id, occurrence_date, client_modified_at,
+  updated_at, deleted_at)
+select id, vault_id, account_id, to_account_id, type, amount_minor, category_id, note,
+  occurred_on, created_by, recurring_rule_id, occurrence_date, client_modified_at,
+  updated_at, deleted_at
+from jsonb_populate_recordset(
+  null::public.transactions, (:'backup')::jsonb -> 'transactions');
+
+insert into public.budgets (
+  id, vault_id, category_id, monthly_limit_minor, client_modified_at, updated_at,
+  deleted_at)
+select id, vault_id, category_id, monthly_limit_minor, client_modified_at, updated_at,
+  deleted_at
+from jsonb_populate_recordset(null::public.budgets, (:'backup')::jsonb -> 'budgets');

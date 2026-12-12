@@ -22,7 +22,8 @@ class SyncTile extends ConsumerWidget {
       else
         'Not synced yet',
       if (s.pending > 0) '${s.pending} waiting to upload',
-      if (s.rejected > 0) '${s.rejected} rejected: ${s.rejectedError ?? 'unknown error'}',
+      if (s.rejected > 0)
+        '${s.rejected} rejected: ${s.rejectedError ?? 'unknown error'}',
       ?s.notice,
     ];
     return ListTile(
@@ -30,8 +31,8 @@ class SyncTile extends ConsumerWidget {
         s.rejected > 0
             ? Icons.sync_problem
             : s.online
-                ? Icons.sync
-                : Icons.cloud_off_outlined,
+            ? Icons.sync
+            : Icons.cloud_off_outlined,
       ),
       title: const Text('Sync'),
       subtitle: Text(lines.join('\n')),

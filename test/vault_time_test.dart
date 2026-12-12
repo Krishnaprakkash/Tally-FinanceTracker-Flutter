@@ -6,13 +6,19 @@ void main() {
 
   test('23:30 UTC is already the next day in IST', () {
     final now = DateTime.utc(2026, 3, 31, 23, 30);
-    expect(vaultToday('Asia/Kolkata', now: now), const CalendarDate(2026, 4, 1));
+    expect(
+      vaultToday('Asia/Kolkata', now: now),
+      const CalendarDate(2026, 4, 1),
+    );
     expect(vaultToday('Etc/UTC', now: now), const CalendarDate(2026, 3, 31));
   });
 
   test('18:29 UTC is still same day in IST', () {
     final now = DateTime.utc(2026, 3, 31, 18, 29);
-    expect(vaultToday('Asia/Kolkata', now: now), const CalendarDate(2026, 3, 31));
+    expect(
+      vaultToday('Asia/Kolkata', now: now),
+      const CalendarDate(2026, 3, 31),
+    );
   });
 
   test('month range is IST boundaries in UTC', () {

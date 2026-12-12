@@ -11,7 +11,8 @@ class RuleFailure implements Exception {
   String toString() => message;
 }
 
-const _offline = 'Could not reach the server. Recurring transactions can only '
+const _offline =
+    'Could not reach the server. Recurring transactions can only '
     'be changed while online.';
 
 const _messages = {
@@ -19,10 +20,10 @@ const _messages = {
   'rule_not_found': 'This recurring transaction was already deleted.',
   'account_not_available':
       'That account is closed or not synced yet. Pick another, or wait for '
-          'sync to finish.',
+      'sync to finish.',
   'category_not_available':
       'That category is closed or not synced yet. Pick another, or wait for '
-          'sync to finish.',
+      'sync to finish.',
   'start_too_old': 'The start date can be at most one year back.',
   'rule_ended': 'The end date has passed. Edit the end date first.',
 };
@@ -56,19 +57,19 @@ class RuleInput {
   final String? endOn;
 
   Map<String, Object?> params(String id) => {
-        'p_id': id,
-        'p_type': type.wire,
-        'p_amount_minor': amountMinor,
-        'p_account_id': accountId,
-        'p_to_account_id': toAccountId,
-        'p_category_id': categoryId,
-        'p_note': note,
-        'p_freq': freq.wire,
-        'p_interval_n': interval,
-        'p_day_of_month': dayOfMonth,
-        'p_start_on': startOn,
-        'p_end_on': endOn,
-      };
+    'p_id': id,
+    'p_type': type.wire,
+    'p_amount_minor': amountMinor,
+    'p_account_id': accountId,
+    'p_to_account_id': toAccountId,
+    'p_category_id': categoryId,
+    'p_note': note,
+    'p_freq': freq.wire,
+    'p_interval_n': interval,
+    'p_day_of_month': dayOfMonth,
+    'p_start_on': startOn,
+    'p_end_on': endOn,
+  };
 }
 
 /// Rules are written online only, through RPCs. The local copy changes when
@@ -120,4 +121,5 @@ class _AlreadyExists implements Exception {
 }
 
 final rulesRepositoryProvider = Provider<RulesRepository>(
-    (ref) => RulesRepository(Supabase.instance.client));
+  (ref) => RulesRepository(Supabase.instance.client),
+);

@@ -20,15 +20,18 @@ Future<bool> confirmAndRemove(
     builder: (ctx) => AlertDialog(
       title: Text('Remove $name?'),
       content: const Text(
-          'If it has no transactions it is deleted. Otherwise it is closed: '
-          'hidden from lists, history kept, and you can reopen it.'),
+        'If it has no transactions it is deleted. Otherwise it is closed: '
+        'hidden from lists, history kept, and you can reopen it.',
+      ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel')),
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Cancel'),
+        ),
         FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Remove')),
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('Remove'),
+        ),
       ],
     ),
   );
@@ -37,9 +40,13 @@ Future<bool> confirmAndRemove(
   final messenger = ScaffoldMessenger.of(context);
   try {
     final result = await remove();
-    messenger.showSnackBar(SnackBar(
+    messenger.showSnackBar(
+      SnackBar(
         content: Text(
-            result == Removal.deleted ? '$name deleted' : '$name closed')));
+          result == Removal.deleted ? '$name deleted' : '$name closed',
+        ),
+      ),
+    );
     return true;
   } on UsedByRules catch (e) {
     if (!context.mounted) return false;
@@ -48,14 +55,18 @@ Future<bool> confirmAndRemove(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text("Can't remove $name"),
-        content: Text([
-          'These recurring transactions use it. Stop them first.',
-          '',
-          for (final r in e.rules) '• ${describeRule(r, categories)}',
-        ].join('\n')),
+        content: Text(
+          [
+            'These recurring transactions use it. Stop them first.',
+            '',
+            for (final r in e.rules) '• ${describeRule(r, categories)}',
+          ].join('\n'),
+        ),
         actions: [
           FilledButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('OK'),
+          ),
         ],
       ),
     );
@@ -69,7 +80,7 @@ String describeRule(RecurringRule rule, List<Category> categories) {
   final label = note.isNotEmpty
       ? note
       : categories.where((c) => c.id == rule.categoryId).firstOrNull?.name ??
-          'Transfer';
+            'Transfer';
   final unit = switch (rule.freq) {
     RecurringFreq.daily => 'days',
     RecurringFreq.weekly => 'weeks',

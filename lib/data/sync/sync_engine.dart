@@ -52,11 +52,12 @@ class SyncEngine {
   Future<List<String>> push() async {
     final notices = <String>[];
     while (true) {
-      final entry = await (_db.select(_db.outbox)
-            ..where((o) => o.parkedAt.isNull())
-            ..orderBy([(o) => OrderingTerm.asc(o.id)])
-            ..limit(1))
-          .getSingleOrNull();
+      final entry =
+          await (_db.select(_db.outbox)
+                ..where((o) => o.parkedAt.isNull())
+                ..orderBy([(o) => OrderingTerm.asc(o.id)])
+                ..limit(1))
+              .getSingleOrNull();
       if (entry == null) return notices;
 
       final table = entry.targetTable;
@@ -70,7 +71,9 @@ class SyncEngine {
         if (e.message.contains('in_use_by_rule')) {
           // A close or delete the server will never accept: undo it locally.
           await _settle(entry, await _remote.fetchRow(table, entry.rowId));
-          notices.add("Couldn't remove it: a recurring transaction still uses it.");
+          notices.add(
+            "Couldn't remove it: a recurring transaction still uses it.",
+          );
         } else {
           // Set it aside so the rest of the queue can go through.
           await _recordFailure(entry, e, park: true);
@@ -87,11 +90,12 @@ class SyncEngine {
   Future<void> _settle(OutboxEntry entry, WireRow? server) {
     return _db.transaction(() async {
       // Older parked entries for this row are superseded by this one.
-      await (_db.delete(_db.outbox)
-            ..where((o) =>
+      await (_db.delete(_db.outbox)..where(
+            (o) =>
                 o.targetTable.equals(entry.targetTable) &
                 o.rowId.equals(entry.rowId) &
-                o.id.isSmallerOrEqualValue(entry.id)))
+                o.id.isSmallerOrEqualValue(entry.id),
+          ))
           .go();
       if (server != null && !await _hasQueued(entry.targetTable, entry.rowId)) {
         await _write(_table(entry.targetTable), server);
@@ -99,7 +103,11 @@ class SyncEngine {
     });
   }
 
-  Future<void> _recordFailure(OutboxEntry entry, Object error, {required bool park}) {
+  Future<void> _recordFailure(
+    OutboxEntry entry,
+    Object error, {
+    required bool park,
+  }) {
     return (_db.update(_db.outbox)..where((o) => o.id.equals(entry.id))).write(
       OutboxCompanion(
         attempts: Value(entry.attempts + 1),
@@ -110,9 +118,10 @@ class SyncEngine {
   }
 
   /// Puts rejected entries back in the queue, in their original order.
-  Future<void> retryParked() => (_db.update(_db.outbox)
-        ..where((o) => o.parkedAt.isNotNull()))
-      .write(const OutboxCompanion(parkedAt: Value(null)));
+  Future<void> retryParked() =>
+      (_db.update(_db.outbox)..where((o) => o.parkedAt.isNotNull())).write(
+        const OutboxCompanion(parkedAt: Value(null)),
+      );
 
   // ---- Pull ----
 
@@ -124,15 +133,20 @@ class SyncEngine {
 
   Future<void> _pullTable(String name) async {
     final table = _table(name);
-    final state = await (_db.select(_db.syncState)
-          ..where((s) => s.targetTable.equals(name)))
-        .getSingleOrNull();
+    final state = await (_db.select(
+      _db.syncState,
+    )..where((s) => s.targetTable.equals(name))).getSingleOrNull();
     var cursor = state?.cursor;
     final since = cursor?.subtract(overlap);
 
     PageKey? after;
     while (true) {
-      final rows = await _remote.fetchPage(name, since: since, after: after, limit: pageSize);
+      final rows = await _remote.fetchPage(
+        name,
+        since: since,
+        after: after,
+        limit: pageSize,
+      );
       // Rows and cursor move together, so an interrupted pull resumes cleanly.
       await _db.transaction(() async {
         for (final row in rows) {
@@ -140,18 +154,24 @@ class SyncEngine {
           final updatedAt = DateTime.parse(row['updated_at'] as String).toUtc();
           if (cursor == null || updatedAt.isAfter(cursor!)) cursor = updatedAt;
         }
-        await _db.into(_db.syncState).insertOnConflictUpdate(
+        await _db
+            .into(_db.syncState)
+            .insertOnConflictUpdate(
               SyncStateCompanion.insert(
                 targetTable: name,
                 cursor: Value(cursor),
                 // Only a finished table counts as pulled.
                 lastPulledAt: Value(
-                    rows.length < pageSize ? _now().toUtc() : state?.lastPulledAt),
+                  rows.length < pageSize ? _now().toUtc() : state?.lastPulledAt,
+                ),
               ),
             );
       });
       if (rows.length < pageSize) return;
-      after = (updatedAt: rows.last['updated_at'] as String, id: rows.last['id'] as String);
+      after = (
+        updatedAt: rows.last['updated_at'] as String,
+        id: rows.last['id'] as String,
+      );
     }
   }
 
@@ -160,20 +180,26 @@ class SyncEngine {
   Future<void> _merge(TableInfo<Table, Object?> table, WireRow server) async {
     final name = table.actualTableName;
     final id = server['id'] as String;
-    final local = await _db.customSelect(
-      'SELECT * FROM $name WHERE id = ?',
-      variables: [Variable<String>(id)],
-    ).getSingleOrNull();
+    final local = await _db
+        .customSelect(
+          'SELECT * FROM $name WHERE id = ?',
+          variables: [Variable<String>(id)],
+        )
+        .getSingleOrNull();
 
     if (local != null) {
       final serverUpdated = DateTime.parse(server['updated_at'] as String);
       // Seen before: the overlap window re-reads recent rows.
-      if (local.read<DateTime>('updated_at').isAtSameMomentAs(serverUpdated)) return;
+      if (local.read<DateTime>('updated_at').isAtSameMomentAs(serverUpdated)) {
+        return;
+      }
 
       final serverEdit = server['client_modified_at'] as String?;
       if (serverEdit != null && await _hasQueued(name, id)) {
         // On a tie the server wins: it may have turned a delete into a close.
-        if (local.read<DateTime>('client_modified_at').isAfter(DateTime.parse(serverEdit))) {
+        if (local
+            .read<DateTime>('client_modified_at')
+            .isAfter(DateTime.parse(serverEdit))) {
           return;
         }
       }
@@ -182,10 +208,13 @@ class SyncEngine {
   }
 
   Future<bool> _hasQueued(String table, String rowId) async {
-    final rows = await (_db.select(_db.outbox)
-          ..where((o) => o.targetTable.equals(table) & o.rowId.equals(rowId))
-          ..limit(1))
-        .get();
+    final rows =
+        await (_db.select(_db.outbox)
+              ..where(
+                (o) => o.targetTable.equals(table) & o.rowId.equals(rowId),
+              )
+              ..limit(1))
+            .get();
     return rows.isNotEmpty;
   }
 
@@ -207,7 +236,9 @@ class SyncEngine {
   Variable<Object> _variable(Object type, Object? value) {
     if (value == null) return const Variable(null);
     return switch (type) {
-      DriftSqlType.dateTime => Variable<DateTime>(DateTime.parse(value as String).toUtc()),
+      DriftSqlType.dateTime => Variable<DateTime>(
+        DateTime.parse(value as String).toUtc(),
+      ),
       DriftSqlType.bool => Variable<bool>(value as bool),
       DriftSqlType.int => Variable<int>((value as num).toInt()),
       DriftSqlType.string => Variable<String>(value as String),

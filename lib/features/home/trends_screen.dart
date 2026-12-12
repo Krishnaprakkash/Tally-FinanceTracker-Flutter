@@ -1,0 +1,340 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/money.dart';
+import '../../core/vault_time.dart';
+import '../../data/db/app_database.dart';
+import '../../data/providers.dart';
+import '../../data/stats.dart';
+import '../common/picker_chip.dart';
+import 'charts.dart';
+import 'month_widgets.dart';
+
+enum _Period {
+  thisMonth('This month', 1),
+  sixMonths('Last 6 months', 6);
+
+  const _Period(this.label, this.months);
+  final String label;
+  final int months;
+}
+
+typedef _Query = ({
+  CalendarDate today,
+  int count,
+  String? memberId,
+  String? accountId,
+});
+
+final _monthTotalsProvider = StreamProvider.autoDispose
+    .family<List<MonthTotals>, _Query>(
+      (ref, q) => ref
+          .watch(databaseProvider)
+          .watchMonthTotals(
+            monthsEnding(q.today, q.count),
+            memberId: q.memberId,
+            accountId: q.accountId,
+          ),
+    );
+
+final _categorySpendingProvider = StreamProvider.autoDispose
+    .family<List<CategorySpending>, _Query>(
+      (ref, q) => ref
+          .watch(databaseProvider)
+          .watchCategorySpending(
+            monthsEnding(q.today, q.count),
+            memberId: q.memberId,
+            accountId: q.accountId,
+          ),
+    );
+
+final _memberSpendingProvider = StreamProvider.autoDispose
+    .family<List<MemberSpending>, _Query>(
+      (ref, q) => ref
+          .watch(databaseProvider)
+          .watchMemberSpending(
+            monthsEnding(q.today, q.count),
+            memberId: q.memberId,
+            accountId: q.accountId,
+          ),
+    );
+
+/// Charts over this month or the last six, with filters.
+class TrendsScreen extends ConsumerStatefulWidget {
+  const TrendsScreen({super.key});
+
+  @override
+  ConsumerState<TrendsScreen> createState() => _TrendsState();
+}
+
+class _TrendsState extends ConsumerState<TrendsScreen> {
+  _Period _period = _Period.sixMonths;
+  String? _memberId;
+  String? _accountId;
+
+  @override
+  Widget build(BuildContext context) {
+    final members =
+        ref.watch(memberNamesProvider).value ?? const <String, Member>{};
+    final accounts = [
+      for (final b
+          in ref.watch(accountBalancesProvider).value ??
+              const <AccountBalance>[])
+        b.account,
+    ];
+    final categories = {
+      for (final c in ref.watch(categoriesProvider).value ?? const <Category>[])
+        c.id: c,
+    };
+    final query = (
+      today: vaultToday(
+        ref.watch(vaultTimezoneProvider).value ?? defaultVaultTimezone,
+      ),
+      count: _period.months,
+      memberId: _memberId,
+      accountId: _accountId,
+    );
+    final totals = ref.watch(_monthTotalsProvider(query));
+    final byCategory = ref.watch(_categorySpendingProvider(query));
+    final byMember = ref.watch(_memberSpendingProvider(query));
+    final filtered = _memberId != null || _accountId != null;
+    final error = totals.error ?? byCategory.error ?? byMember.error;
+
+    Widget body() {
+      if (error != null) {
+        return Center(child: Text('Could not read your data: $error'));
+      }
+      final months = totals.value;
+      final spentOn = byCategory.value;
+      final spentBy = byMember.value;
+      if (months == null || spentOn == null || spentBy == null) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      final income = months.fold(0, (sum, m) => sum + m.incomeMinor);
+      final spending = months.fold(0, (sum, m) => sum + m.spendingMinor);
+      final empty =
+          months.every((m) => m.incomeMinor == 0 && m.spendingMinor == 0) &&
+          spentOn.isEmpty;
+      if (empty) {
+        final when = _period == _Period.thisMonth
+            ? 'this month'
+            : 'in the last 6 months';
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Text(
+              filtered
+                  ? 'No income or spending $when matches these filters.'
+                  : 'No income or spending $when.\n'
+                        'Add one from the Transactions tab.',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        );
+      }
+
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          Totals(income: income, spending: spending),
+          if (_period == _Period.sixMonths) ...[
+            const Heading('Income vs spending'),
+            const _Legend(),
+            const SizedBox(height: 12),
+            IncomeSpendingChart(months: months),
+            const Heading('Spending trend'),
+            SpendingTrendChart(months: months),
+            _MonthTable(months: months),
+          ],
+          const Heading('Spending by category'),
+          if (spentOn.isEmpty)
+            const Text('No spending in this period.')
+          else
+            CategoryBreakdown(spending: spentOn, categories: categories),
+          // With a filter on there is only ever one person to show.
+          if (!filtered && spentBy.isNotEmpty) ...[
+            const Heading('Spending by member'),
+            _MemberSplit(spending: spentBy, members: members),
+          ],
+        ],
+      );
+    }
+
+    final sortedMembers = [...members.values]
+      ..sort((a, b) => a.displayName.compareTo(b.displayName));
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Trends')),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: SegmentedButton<_Period>(
+              segments: [
+                for (final p in _Period.values)
+                  ButtonSegment(value: p, label: Text(p.label)),
+              ],
+              selected: {_period},
+              onSelectionChanged: (s) => setState(() => _period = s.single),
+            ),
+          ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                PickerChip<String>(
+                  name: 'Member',
+                  value: _memberId,
+                  options: {for (final m in sortedMembers) m.id: m.displayName},
+                  onChanged: (v) => setState(() => _memberId = v),
+                ),
+                PickerChip<String>(
+                  name: 'Account',
+                  value: _accountId,
+                  options: {for (final a in accounts) a.id: a.name},
+                  onChanged: (v) => setState(() => _accountId = v),
+                ),
+                if (filtered)
+                  TextButton(
+                    onPressed: () =>
+                        setState(() => _memberId = _accountId = null),
+                    child: const Text('Clear'),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(child: body()),
+        ],
+      ),
+    );
+  }
+}
+
+class _Legend extends StatelessWidget {
+  const _Legend();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget key(String label, Color color, {double height = 10}) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(width: 10, height: height, color: color),
+        const SizedBox(width: 6),
+        Text(label, style: Theme.of(context).textTheme.labelMedium),
+      ],
+    );
+    return Wrap(
+      spacing: 16,
+      children: [
+        key('Income', incomeColor(context)),
+        key('Spent', spendingColor(context)),
+        key('Net savings', Theme.of(context).colorScheme.onSurface, height: 2),
+      ],
+    );
+  }
+}
+
+/// The two six-month charts as numbers.
+class _MonthTable extends StatelessWidget {
+  const _MonthTable({required this.months});
+  final List<MonthTotals> months;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodySmall;
+    Widget cell(String text, {bool left = false}) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: left ? Alignment.centerLeft : Alignment.centerRight,
+        child: Text(text, style: style),
+      ),
+    );
+    String money(int paise) => formatPaise(paise, showFraction: false);
+
+    return ExpansionTile(
+      title: const Text('Monthly figures'),
+      tilePadding: EdgeInsets.zero,
+      shape: const Border(),
+      children: [
+        Table(
+          columnWidths: const {0: FlexColumnWidth(0.8)},
+          children: [
+            TableRow(
+              children: [
+                cell('Month', left: true),
+                cell('Income'),
+                cell('Spent'),
+                cell('Net'),
+              ],
+            ),
+            for (final m in months.reversed)
+              TableRow(
+                children: [
+                  cell(
+                    DateFormat('MMM yy')
+                        .format(DateTime.parse('${m.month}-01')),
+                    left: true,
+                  ),
+                  cell(money(m.incomeMinor)),
+                  cell(money(m.spendingMinor)),
+                  cell(money(m.incomeMinor - m.spendingMinor)),
+                ],
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// One bar per member, scaled to the biggest spender.
+class _MemberSplit extends StatelessWidget {
+  const _MemberSplit({required this.spending, required this.members});
+
+  /// Biggest first.
+  final List<MemberSpending> spending;
+  final Map<String, Member> members;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final biggest = spending.first.spendingMinor;
+    return Column(
+      children: [
+        for (final s in spending)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        members[s.memberId]?.displayName ?? 'Unknown member',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Text(
+                      formatPaise(s.spendingMinor),
+                      style: theme.textTheme.titleSmall,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                LinearProgressIndicator(
+                  value: s.spendingMinor > 0 ? s.spendingMinor / biggest : 0.0,
+                  minHeight: 8,
+                  borderRadius: BorderRadius.circular(4),
+                  color: spendingColor(context),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
